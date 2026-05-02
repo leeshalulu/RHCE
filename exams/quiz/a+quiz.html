@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive IT Skills Quiz</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Calm Slate -->
+    <!-- Application Structure Plan: The application now features a dashboard-like structure. The main quiz screen presents a visual grid of question indicators, allowing users to jump to any question (non-linear navigation) in addition to sequential progression. This provides a unique, explorative experience and a clear overview of quiz progress. The start and results screens maintain their focused purposes but are visually integrated into this new aesthetic. This structure was chosen to enhance user understanding and engagement by offering both overview and granular control over the quiz flow. -->
+    <!-- Visualization & Content Choices:
+        - Quiz Questions -> Goal: Test Knowledge -> Method: Interactive HTML buttons for each option -> Interaction: Click to select answer, receive immediate color-coded feedback (green/red), disable other options -> Justification: Active participation with instant feedback is effective for learning. (Vanilla JS)
+        - Question Navigation Grid -> Goal: Inform Progress & Allow Non-Linear Navigation -> Method: A grid of small HTML buttons/divs, each representing a question, with dynamic background colors/icons based on status (unanswered, correct, incorrect, current) -> Interaction: Click to jump to question, visual status update -> Justification: Provides a unique visual map of the quiz, enhancing exploration and progress tracking. (HTML/CSS/JS)
+        - Progress Bar -> Goal: Inform user of overall completion -> Method: A dynamic width-based progress bar -> Interaction: Bar grows with each answered question -> Justification: Offers a traditional, clear visual cue of overall progress. (HTML/CSS/JS)
+        - Final Score -> Goal: Summarize Performance -> Method: A Donut Chart -> Interaction: Renders on quiz completion, showing correct vs. incorrect answers -> Justification: A visual chart provides an impactful and quickly digestible summary. (Chart.js)
+        - Answer Review -> Goal: Reinforce Learning -> Method: A dynamically generated list of all questions, user's answers, correct answers, and explanations -> Interaction: Scrollable list available on the results screen -> Justification: Transforms the quiz from a one-off test into a reusable study guide. (Vanilla JS) -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .quiz-option.correct {
+            background-color: #22c55e !important; /* green-500 */
+            color: white !important;
+            border-color: #16a34a !important; /* green-600 */
+        }
+        .quiz-option.incorrect {
+            background-color: #ef4444 !important; /* red-500 */
+            color: white !important;
+            border-color: #dc2626 !important; /* red-600 */
+        }
+        /* Hover styles for selected/disabled options */
+        .quiz-option.correct:hover {
+            background-color: #16a34a !important; /* A slightly darker green */
+            border-color: #0c7a3b !important; /* Even darker green */
+        }
+        .quiz-option.incorrect:hover {
+            background-color: #dc2626 !important; /* A slightly darker red */
+            border-color: #a01d1d !important; /* Even darker red */
+        }
+        /* Explicitly handle disabled state's hover to prevent blanking */
+        .quiz-option:disabled {
+            cursor: not-allowed;
+            /* Ensure the background and text colors are maintained by .correct / .incorrect classes */
+        }
+        /* Original hover for unselected options */
+        .quiz-option:not(.correct):not(.incorrect):hover {
+            background-color: #e2e8f0; /* slate-100 */
+            border-color: #3b82f6; /* blue-500 */
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 300px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 300px;
+        }
+        .question-indicator {
+            @apply flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-md font-semibold text-sm cursor-pointer;
+            transition: background-color 0.2s, border-color 0.2s, transform 0.1s;
+        }
+        .question-indicator.unanswered {
+            @apply bg-slate-200 text-slate-600 border border-slate-300;
+        }
+        .question-indicator.current {
+            @apply bg-blue-600 text-white border-blue-700 ring-2 ring-blue-400 scale-105; /* Added ring for stronger highlight */
+        }
+        .question-indicator.correct-answered {
+            @apply bg-green-500 text-white border-green-600;
+        }
+        .question-indicator.incorrect-answered {
+            @apply bg-red-500 text-white border-red-600;
+        }
+        .question-indicator:hover:not(.current) {
+            @apply bg-blue-100 border-blue-400;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 flex items-center justify-center min-h-screen p-4">
+
+    <div id="app-container" class="w-full max-w-4xl mx-auto">
+        
+        <!-- Start Screen -->
+        <div id="start-screen" class="text-center bg-white p-8 rounded-xl shadow-lg">
+            <p class="text-lg font-semibold text-blue-600 mb-1">Synnefo Solutions</p>
+            <h1 class="text-3xl font-bold text-slate-900 mb-2">A+ IT Skills & Hardware Quiz</h1>
+            <p class="text-slate-600 mb-6">
+                This interactive quiz is designed to test your knowledge across a range of fundamental IT topics. You will be presented with 50 questions covering PC hardware, assembly, operating systems, and basic troubleshooting. Progress through the questions one by one and receive immediate feedback to help you learn.
+            </p>
+            <button id="start-btn" class="w-full bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors text-lg">
+                Start Quiz
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden bg-white p-6 sm:p-8 rounded-xl shadow-lg">
+            <p class="text-sm font-semibold text-blue-600 mb-2 text-center">Synnefo Solutions A+ Quiz</p>
+            
+            <!-- Progress and Question Indicators -->
+            <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <p id="question-counter" class="text-sm font-medium text-slate-600">Question 1 of 50</p>
+                    <!-- Score tracker removed from here -->
+                </div>
+                <div class="w-full bg-slate-200 rounded-full h-2.5 mb-4">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full" style="width: 0%"></div>
+                </div>
+
+                <div id="question-indicators-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2 p-2 bg-slate-100 rounded-lg">
+                    <!-- Question indicators will be populated here by JS -->
+                </div>
+            </div>
+
+            <!-- Current Question and Options -->
+            <div class="border-t border-slate-200 pt-6 mt-6">
+                <h2 id="question-text" class="text-xl font-semibold text-slate-900 my-4">Question text will load here.</h2>
+
+                <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                </div>
+
+                <div id="explanation-container" class="hidden mt-6 p-4 bg-slate-100 rounded-lg">
+                    <h3 class="font-bold text-slate-800 mb-2">Explanation</h3>
+                    <p id="explanation-text" class="text-slate-700"></p>
+                </div>
+            </div>
+            
+            <!-- Navigation Buttons -->
+            <div class="flex justify-between mt-8 gap-4">
+                <button id="prev-btn" class="w-1/2 bg-slate-400 text-white font-bold py-3 px-6 rounded-lg hover:bg-slate-500 transition-colors text-lg" disabled>
+                    Previous
+                </button>
+                <button id="next-btn" class="w-1/2 bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors text-lg" disabled>
+                    Next Question
+                </button>
+            </div>
+        </div>
+        
+        <!-- Results Screen -->
+        <div id="results-screen" class="hidden bg-white p-6 sm:p-8 rounded-xl shadow-lg text-center">
+            <p class="text-lg font-semibold text-blue-600 mb-1">Synnefo Solutions</p>
+            <h1 class="text-3xl font-bold text-slate-900 mb-2">A+ Quiz Completed!</h1>
+            <p class="text-slate-600 mb-6">Here is a summary of your performance. You can review your answers below or try the quiz again.</p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+                <div class="chart-container">
+                    <canvas id="results-chart"></canvas>
+                </div>
+                <div class="text-left sm:text-center">
+                    <p class="text-lg text-slate-700">Final Score:</p>
+                    <p id="final-score" class="text-5xl font-bold text-blue-600 my-2">0 / 50</p>
+                    <p id="score-percentage" class="text-2xl font-medium text-slate-800">0%</p>
+                </div>
+            </div>
+
+            <div id="review-section" class="mt-8 text-left">
+                <h2 class="text-2xl font-bold text-slate-900 mb-4 text-center">Review Your Answers</h2>
+                <div id="review-container" class="max-h-96 overflow-y-auto space-y-4 pr-2">
+                </div>
+            </div>
+
+            <button id="restart-btn" class="w-full mt-8 bg-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-blue-700 transition-colors text-lg">
+                Restart Quiz
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        const quizData = [
+            { question: "Which component is responsible for performing arithmetic and logical operations in a computer?", options: ["RAM", "Hard Drive", "CPU", "GPU"], answer: 2, explanation: "The Central Processing Unit (CPU) is often referred to as the 'brain' of the computer. It executes instructions, performs calculations, and manages the flow of information." },
+            { question: "When assembling a PC, what is the primary purpose of thermal paste applied between the CPU and its heatsink?", options: ["To act as an adhesive to secure the heatsink.", "To improve electrical conductivity between the CPU and heatsink.", "To facilitate efficient heat transfer from the CPU to the heatsink.", "To prevent dust accumulation on the CPU."], answer: 2, explanation: "Thermal paste fills microscopic gaps between the CPU's Integrated Heat Spreader (IHS) and the heatsink, maximizing the contact area and improving the transfer of heat generated by the CPU to the heatsink for dissipation." },
+            { question: "What does UEFI stand for in the context of computer firmware?", options: ["Unified Extensible Firmware Interface", "Universal Execution File Installer", "User-Enabled Feature Integration", "Unified Embedded Firmware Initiative"], answer: 0, explanation: "UEFI (Unified Extensible Firmware Interface) is a modern replacement for the traditional BIOS. It provides a more advanced interface, supports larger hard drives (GPT), faster boot times, and enhanced security features." },
+            { question: "Which Linux command is used to list the contents of a directory?", options: ["pwd", "cd", "ls", "mkdir"], answer: 2, explanation: "The `ls` command (short for 'list') is used to list the files and directories within a specified directory. If no directory is specified, it lists the contents of the current working directory." },
+            { question: "What is the main benefit of using virtualization technology?", options: ["It makes hardware components run faster.", "It allows a single physical machine to host multiple isolated operating systems.", "It encrypts all data on the hard drive.", "It automatically updates software drivers."], answer: 1, explanation: "Virtualization enables the creation of virtual versions of hardware platforms, operating systems, storage devices, and network resources. Its primary benefit is allowing multiple independent operating systems (virtual machines) to run concurrently on a single physical host." },
+            { question: "During a Windows operating system installation, which partition style is typically recommended for modern systems with UEFI firmware and drives larger than 2TB?", options: ["MBR (Master Boot Record)", "GPT (GUID Partition Table)", "FAT32", "NTFS"], answer: 1, explanation: "GPT (GUID Partition Table) is the modern standard for partition tables, designed to work with UEFI firmware. It supports disks larger than 2TB and allows for a virtually unlimited number of partitions, unlike the MBR which has limitations." },
+            { question: "Which of the following is a journaling file system commonly used in Linux distributions?", options: ["FAT32", "NTFS", "ext4", "HFS+"], answer: 2, explanation: "ext4 (fourth extended file system) is the current default file system for many Linux distributions. It is a journaling file system, meaning it keeps a log of changes before committing them to the disk, which helps in faster recovery after system crashes." },
+            { question: "A user reports that their computer powers on, but nothing appears on the monitor. What is the first troubleshooting step you should check?", options: ["Replace the power supply unit.", "Check if the monitor is plugged in and turned on, and if the video cable is securely connected.", "Reinstall the operating system.", "Update the graphics card drivers."], answer: 1, explanation: "This is the most basic and common cause for no display. Always start with the simplest checks: power connections, cable connections, and monitor input selection." },
+            { question: "Which type of RAM is typically used as the main system memory in desktop computers?", options: ["SRAM", "VRAM", "DRAM", "ROM"], answer: 2, explanation: "DRAM (Dynamic Random-Access Memory) is the most common type of RAM used for the main system memory in computers. It stores each bit of data in a separate capacitor within an integrated circuit, requiring periodic refreshing to maintain the data." },
+            { question: "What is the purpose of the 'chown' command in Linux?", options: ["To change file permissions.", "To change the owner of a file or directory.", "To change the current working directory.", "To check the disk usage."], answer: 1, explanation: "The `chown` command (short for 'change owner') is used in Unix-like operating systems to change the user and/or group owner of a given file, directory, or symbolic link." },
+            { question: "Which hardware component is crucial for storing the operating system and user data persistently?", options: ["CPU", "RAM", "Storage Drive (HDD/SSD)", "Motherboard"], answer: 2, explanation: "Storage drives, such as Hard Disk Drives (HDDs) and Solid State Drives (SSDs), are non-volatile memory devices that retain data even when the computer is turned off, making them essential for storing the OS, applications, and user files." },
+            { question: "When installing a CPU, what is the correct orientation to ensure proper seating in the socket?", options: ["It can be inserted in any orientation as long as it fits.", "Align the triangular or arrow marker on the CPU with the corresponding marker on the CPU socket.", "The CPU should be forced into the socket until it clicks.", "The CPU pins should be bent slightly to ensure a snug fit."], answer: 1, explanation: "CPUs have a specific orientation to ensure pins/pads align correctly with the socket. Forcing it incorrectly can damage both the CPU and the motherboard socket." },
+            { question: "Which BIOS/UEFI setting would you modify to change the boot order of devices (e.g., boot from USB, then hard drive)?", options: ["CPU Configuration", "Advanced Power Management", "Boot Options/Boot Priority", "Integrated Peripherals"], answer: 2, explanation: "The 'Boot Options' or 'Boot Priority' section within the BIOS/UEFI settings allows users to define the sequence in which the computer attempts to load an operating system from various devices like hard drives, SSDs, USB drives, or optical drives." },
+            { question: "What is the purpose of the `sudo` command in Linux?", options: ["To search for files.", "To display the current directory.", "To execute a command with superuser (root) privileges.", "To create a new user."], answer: 2, explanation: "`sudo` (short for 'superuser do') allows a permitted user to execute a command as the superuser or another user, as specified by the security policy. It's commonly used to perform administrative tasks that require elevated permissions." },
+            { question: "In virtualization, what is a 'hypervisor'?", options: ["A type of virtual machine.", "Software that creates and runs virtual machines.", "A physical server dedicated to virtualization.", "A network protocol for virtual environments."], answer: 1, explanation: "A hypervisor (also known as a Virtual Machine Monitor or VMM) is a layer of software, firmware, or hardware that creates and runs virtual machines. It allows multiple operating systems to share a single hardware host." },
+            { question: "When performing a clean installation of Windows, what does 'formatting' a partition achieve?", options: ["It encrypts the data on the partition.", "It prepares the partition for a file system and deletes all existing data.", "It creates a backup of the existing data.", "It optimizes the partition for faster access."], answer: 1, explanation: "Formatting a partition writes a new file system structure to it, making it ready to store data. This process effectively erases all data previously stored on that partition." },
+            { question: "Which file system is primarily used by macOS?", options: ["NTFS", "ext4", "APFS", "FAT32"], answer: 2, explanation: "APFS (Apple File System) is the proprietary file system developed by Apple Inc. for macOS, iOS, tvOS, and watchOS. It replaced HFS+ as the default file system for Apple products." },
+            { question: "If a computer continuously reboots shortly after powering on, and you hear a series of beeps, what is the most likely cause?", options: ["A software conflict.", "A problem with the hard drive.", "A hardware issue indicated by BIOS/UEFI beep codes.", "An outdated graphics driver."], answer: 2, explanation: "BIOS/UEFI beep codes are audible signals emitted by the motherboard's speaker to indicate specific hardware problems before the system can display anything on the screen. Different beep patterns correspond to different issues (e.g., RAM, CPU, or graphics card problems)." },
+            { question: "What is the primary function of a Power Supply Unit (PSU) in a computer?", options: ["To process graphics.", "To store temporary data.", "To convert AC power from the wall outlet into DC power for internal components.", "To connect all internal components."], answer: 2, explanation: "A PSU takes alternating current (AC) power from the wall socket and converts it into direct current (DC) at various voltages required by the motherboard, CPU, GPU, and other components." },
+            { question: "Which Linux command is used to create a new directory?", options: ["rmdir", "touch", "mkdir", "cp"], answer: 2, explanation: "The `mkdir` command (short for 'make directory') is used to create new directories (folders) in the file system." },
+            { question: "On a motherboard, there are two main 'chipsets' that handle different types of communication. Which one is typically responsible for the fastest connections, like between the CPU and the main memory (RAM)?", options: ["The 'Southbridge'", "The 'Northbridge'", "The 'BIOS Chip'", "The 'CMOS Battery'"], answer: 1, explanation: "In older motherboard designs, the Northbridge chipset was responsible for high-speed communications, specifically connecting the CPU to the RAM and the graphics card (via PCIe). The Southbridge handled slower peripheral connections." },
+            { question: "You're installing two sticks of RAM into a new computer. To get the best performance, you should place them in specific slots. What is this common memory configuration called, and what does it aim to achieve?", options: ["Single-channel; it makes sure only one RAM stick is used at a time.", "Dual-channel; it allows the system to access both RAM sticks simultaneously for faster data transfer.", "Triple-channel; it provides extra backup if one RAM stick fails.", "Quad-channel; it helps reduce power consumption of the RAM."], answer: 1, explanation: "Dual-channel memory configuration involves installing two identical RAM modules in specific, often color-coded, slots on the motherboard. This allows the memory controller to read from and write to both modules at the same time, effectively doubling the memory bandwidth and improving overall system performance." },
+            { question: "Modern computers often have a feature called 'Secure Boot' in their settings. What is the primary security goal of this feature?", options: ["To prevent unauthorized users from changing your computer's settings.", "To make sure only operating systems and software approved by the computer manufacturer can start up.", "To automatically encrypt all your personal files as soon as the computer turns on.", "To stop viruses from spreading through your network connection during startup."], answer: 1, explanation: "Secure Boot is a security standard that helps ensure your PC boots only using software that is trusted by the OEM (Original Equipment Manufacturer). It prevents malicious software, like rootkits, from loading during the boot process by verifying the digital signature of boot components." },
+            { question: "You have a Linux system and want to find every file in your current folder and all its subfolders that contains the word 'error'. Which command would be the most efficient for this task?", options: ["`find . -name '*error*'`", "`locate error`", "`grep -r 'error' .`", "`cat * | grep 'error'`"], answer: 2, explanation: "The `grep` command is used for searching text patterns within files. The `-r` (recursive) option tells `grep` to search through subdirectories, and `.` specifies the current directory. Options A and B are for finding files by name/location, and D would only search the concatenated content of files, not recursively." },
+            { question: "When you run a 'virtual machine' on your computer, there's a special piece of software that manages it. If this software runs directly on the computer's hardware, without needing another operating system underneath it, what type of setup is that usually called?", options: ["A 'hosted' virtualization setup.", "A 'bare-metal' virtualization setup.", "A 'containerized' virtualization setup.", "A 'cloud-based' virtualization setup."], answer: 1, explanation: "A 'bare-metal' or 'Type 1' hypervisor runs directly on the host hardware, controlling the hardware and managing the virtual machines. This is common in server environments for efficiency and security. A 'hosted' or 'Type 2' hypervisor runs as an application on top of a regular operating system (like Windows or macOS)." },
+            { question: "When installing Linux, you might be asked to create a separate small partition specifically for `/boot`. What is the main reason you might do this, even if it seems redundant?", options: ["To protect your personal files from system updates.", "To make sure the system can start up even if your main Linux partition is encrypted.", "To store temporary files and system logs separately.", "To speed up the overall performance of the operating system."], answer: 1, explanation: "A separate `/boot` partition is often created to hold the Linux kernel and bootloader files (like GRUB). This is particularly useful when the main root file system is encrypted, as the bootloader needs to be able to access these unencrypted files to start the system and then prompt for the encryption password." },
+            { question: "You're buying a new laptop and debating between one with a traditional Hard Disk Drive (HDD) and one with a Solid State Drive (SSD). Besides cost, what is the *most significant* practical difference you'll notice in daily use?", options: ["HDDs are much quieter than SSDs.", "SSDs have moving parts, making them more prone to failure.", "SSDs will make your computer start up and open programs noticeably faster.", "HDDs consume significantly less power than SSDs."], answer: 2, explanation: "SSDs (Solid State Drives) use flash memory and have no moving parts, resulting in dramatically faster read and write speeds compared to traditional HDDs. This translates directly to much quicker boot times, faster application loading, and overall snappier system responsiveness." },
+            { question: "Your Windows computer keeps crashing with various 'Blue Screen of Death' (BSOD) errors, and the error messages change each time. What hardware issue is a very common culprit for these unpredictable and varied crashes?", options: ["A faulty power supply unit (PSU).", "Overheating of the graphics card (GPU).", "Problems with the computer's main memory (RAM).", "A corrupted operating system installation."], answer: 2, explanation: "Unpredictable, varied, and inconsistent BSODs are a classic symptom of unstable or faulty RAM. When memory errors occur randomly, they can corrupt different parts of the system's operations, leading to diverse crash messages. While other issues can cause BSODs, RAM is a prime suspect for this pattern." },
+            { question: "Your computer's date and time keep resetting to a very old date every time you unplug it from the wall outlet. What small, round component inside your computer is most likely responsible for this problem?", options: ["The CPU fan.", "The CMOS battery.", "A jumper on the motherboard.", "The main power button."], answer: 1, explanation: "The CMOS (Complementary Metal-Oxide-Semiconductor) battery is a small, coin-cell battery on the motherboard. Its purpose is to power the CMOS memory chip, which stores the system's basic configuration settings, including the date and time, even when the computer is unplugged. If it dies, these settings reset." },
+            { question: "In Linux, you want to change the permissions of a file so that the owner can read, write, and execute it, but others can only read it. If you use a numerical code like `744`, what do these numbers represent in order?", options: ["Owner's permissions, Group's permissions, Everyone else's permissions.", "Read permission, Write permission, Execute permission.", "File size, File type, File name.", "User ID, Group ID, Process ID."], answer: 0, explanation: "In Linux file permissions (often changed with the `chmod` command), the three digits in a numerical code (like `744`) correspond to the permissions for the **owner** of the file, the **group** the file belongs to, and **others** (everyone else), respectively. Each digit is a sum where 4=read, 2=write, and 1=execute." },
+            { question: "When you look at a motherboard, there's a specific slot where the main processor (CPU) sits. What is the technical term for this connection point that physically holds the CPU and allows it to communicate with the rest of the motherboard?", options: ["A PCI Express slot.", "A RAM slot.", "A CPU socket.", "A SATA port."], answer: 2, explanation: "The CPU socket is the dedicated interface on the motherboard designed to physically house the CPU and provide all the necessary electrical connections for it to operate and communicate with other components like RAM and expansion cards." },
+            { question: "You're building a new computer. Before putting the motherboard into the case, what is the most logical order to install the CPU, the CPU cooler, and the RAM modules onto the motherboard?", options: ["RAM first, then CPU, then CPU Cooler.", "CPU Cooler first, then CPU, then RAM.", "CPU first, then RAM, then CPU Cooler.", "It doesn't matter, any order works."], answer: 2, explanation: "The most practical order is to install the CPU first into its socket, then the RAM modules into their slots, and finally the CPU cooler. This order generally provides the easiest access to each component during installation, especially for the CPU cooler which can sometimes obstruct RAM slots if installed too early." },
+            { question: "In your computer's advanced startup settings (BIOS/UEFI), you might see an option called 'CSM' or 'Compatibility Support Module.' Why would someone enable this feature on a newer computer?", options: ["To make the computer boot faster.", "To allow the computer to run older operating systems or use older hardware that doesn't understand modern boot methods.", "To improve the security of the boot process.", "To enable advanced graphics card features."], answer: 1, explanation: "The Compatibility Support Module (CSM) in UEFI firmware provides backward compatibility by allowing the system to boot in a legacy BIOS mode. This is necessary for booting older operating systems (like Windows 7) or using older hardware that relies on the traditional BIOS boot process, as they may not be compatible with UEFI's native mode." },
+            { question: "You're on a Linux command line and need to quickly see your computer's network address (IP address) and how it's connected. Which command would you typically use for this?", options: ["`ping google.com`", "`ifconfig` (or `ip addr show`)", "`netstat -a`", "`route print`"], answer: 1, explanation: "The `ifconfig` command (or the more modern `ip addr show` or `ip a`) is used in Linux to display information about network interfaces, including their IP addresses, subnet masks, and MAC addresses. `ping` tests connectivity, `netstat` shows network connections, and `route print` is a Windows command." },
+            { question: "Imagine you have a virtual machine running on your computer. Now, you want to install another virtual machine *inside* that first virtual machine. What is this concept called?", options: ["Layered virtualization.", "Nested virtualization.", "Recursive virtualization.", "Hyper-virtualization."], answer: 1, explanation: "Nested virtualization is the ability to run a hypervisor inside a virtual machine, which then allows you to create and run additional virtual machines within that nested hypervisor. It's like having a virtual computer that can also run virtual computers." },
+            { question: "You've set up a computer to 'dual-boot' both Windows and Linux. You notice that when you switch from Windows to Linux, the time in Linux is always wrong. What is the most common reason for this time discrepancy?", options: ["Windows and Linux use different time zones by default.", "Windows sets the computer's hardware clock to local time, while Linux expects it to be Coordinated Universal Time (UTC).", "Linux doesn't have access to the hardware clock.", "Both OSes are trying to update the time simultaneously, causing a conflict."], answer: 1, explanation: "By default, Windows stores the system's hardware clock (RTC) as local time. Linux, however, typically expects the hardware clock to be set to UTC. This difference in how they interpret the hardware clock leads to the time appearing incorrect in one of the operating systems." },
+            { question: "When you save a file on a Linux system, the file system needs to keep track of important details about it. What is the special data structure that holds all this information *about* the file, rather than the file's content itself?", options: ["The file's name.", "The data block.", "The inode.", "The directory entry."], answer: 2, explanation: "In Unix-like file systems (like those used in Linux), an 'inode' (index node) is a data structure that stores all the metadata about a file or directory, except for its name and actual content. This includes permissions, ownership, timestamps, and pointers to the disk blocks where the file's data is located." },
+            { question: "Your computer runs perfectly fine when you're just Browse the internet. However, when you start a demanding video game, it suddenly shuts down. What hardware component is most likely struggling?", options: ["The hard drive, due to too many files.", "The RAM, because it's running out of space.", "The power supply unit (PSU) or the cooling system (CPU/GPU).", "The motherboard's network chip."], answer: 2, explanation: "Sudden shutdowns under heavy load are classic indicators of either an insufficient or failing Power Supply Unit (PSU) that cannot deliver enough stable power, or severe overheating of critical components like the CPU or GPU, which triggers thermal protection." },
+            { question: "When you press the power button on your computer, what is the initial diagnostic process called that checks essential hardware before the OS loads?", options: ["Operating System Load (OSL).", "Power-On Self-Test (POST).", "Driver Installation Check (DIC).", "System Configuration Utility (SCU)."], answer: 1, explanation: "The Power-On Self-Test (POST) is a crucial diagnostic routine that the computer's BIOS or UEFI firmware runs immediately after power-on. It checks for the presence and basic functionality of essential hardware components like the CPU, RAM, and graphics card." },
+            { question: "You're on a Linux server and want to see a live, constantly updating list of all the programs currently running. Which command would you use to get this 'task manager' like view?", options: ["`ps -ef`", "`killall`", "`top` (or `htop`)", "`df -i`"], answer: 2, explanation: "The `top` command provides a dynamic, real-time view of running processes in a Linux system, showing CPU usage, memory usage, and other statistics, similar to a task manager. `htop` is a more user-friendly and feature-rich alternative." },
+            { question: "You've just installed a new graphics card, but your computer won't boot, displaying a black screen. You've confirmed all power cables are connected. What's a common, often overlooked, reason for this?", options: ["The CPU is not compatible with the new GPU.", "The motherboard's integrated graphics are still enabled in BIOS/UEFI.", "The new GPU requires a different type of RAM.", "The hard drive is full, preventing boot."], answer: 1, explanation: "Many motherboards default to using integrated graphics. When a new discrete graphics card is installed, the system might still try to output video through the integrated port. Disabling integrated graphics (or setting the primary display to PCIe) in the BIOS/UEFI is often necessary." },
+            { question: "A user calls, stating their computer is 'running very slow' and 'making a lot of noise.' Opening any program takes a long time. Which component is most likely the bottleneck?", options: ["The CPU, because it's responsible for all processing.", "The RAM, because it's running out of space.", "The hard drive, due to slow read/write speeds and potential mechanical issues.", "The power supply, indicating it's failing."], answer: 2, explanation: "'Running slow,' 'making a lot of noise' (grinding, clicking), and slow program loading are classic symptoms of a failing or heavily fragmented traditional Hard Disk Drive (HDD). The noise indicates mechanical issues, and slow speeds point to the drive being the bottleneck." },
+            { question: "You are trying to install Windows from a USB drive, but the installer keeps saying 'No device drivers were found.' What is a common reason for this message on newer hardware?", options: ["The USB drive is corrupted.", "The Windows installer needs specific drivers for the NVMe SSD or RAID controller.", "The BIOS/UEFI is set to Legacy Boot mode.", "The CPU is not compatible with Windows."], answer: 1, explanation: "Newer motherboards often use NVMe SSDs or RAID configurations that the standard Windows installation media might not have drivers for. You typically need to download these storage controller drivers from the manufacturer's website and load them during the installation." },
+            { question: "A Linux user wants to delete a file named `important_document.txt` but accidentally types `rm -rf /`. What is the most severe consequence?", options: ["Only the `important_document.txt` file will be deleted.", "The command will delete all files and directories from the root of the file system.", "It will only delete files in the current directory.", "The command will prompt for confirmation before deleting anything."], answer: 1, explanation: "`rm -rf /` is an extremely dangerous command. `rm` deletes, `-r` means recursive, `-f` means force (no prompt), and `/` refers to the root directory. Executing this as root will attempt to delete everything on the system, leading to catastrophic data loss." },
+            { question: "You've created a virtual machine, but it runs extremely slowly, even with plenty of RAM and CPU cores allocated. What common setting in the host's BIOS/UEFI might be disabled?", options: ["Network bridging.", "USB passthrough.", "Hardware virtualization (Intel VT-x / AMD-V).", "Shared folders."], answer: 2, explanation: "For optimal performance, virtual machines heavily rely on hardware virtualization extensions (Intel VT-x or AMD-V) being enabled in the host computer's BIOS/UEFI. If these are disabled, the hypervisor has to perform software-based emulation, which is significantly slower." },
+            { question: "You are trying to install a 64-bit version of Windows on an older computer you believe is 64-bit capable, but it fails. What subtle BIOS setting might be preventing this?", options: ["The SATA mode is set to IDE.", "The 'Execute Disable Bit' (XD Bit / NX Bit) is disabled.", "The boot order is incorrect.", "The integrated graphics are enabled."], answer: 1, explanation: "Some operating systems require specific CPU features like the Execute Disable Bit (Intel's XD Bit or AMD's NX Bit) to be enabled in the BIOS for security and proper execution of 64-bit code. If this is disabled, the OS installer might fail." },
+            { question: "You've just resized a partition in Linux, but when you check `df -h`, the file system size hasn't changed. What crucial step did you likely miss?", options: ["Running `fsck` to check for errors.", "Rebooting the system.", "Remounting the file system or running a command like `resize2fs`.", "Changing the ownership of the partition."], answer: 2, explanation: "Resizing the partition only changes the container. For file systems like ext2/3/4, you also need to resize the file system itself to fill the new partition space. This is typically done with a command like `resize2fs /dev/sdXN`." },
+            { question: "A computer intermittently loses Wi-Fi connectivity. What's a common, non-obvious hardware troubleshooting step for an internal Wi-Fi adapter?", options: ["Replacing the router.", "Reinstalling Windows.", "Reseating the internal Wi-Fi card and checking its antenna connections.", "Changing the network cable."], answer: 2, explanation: "For an internal Wi-Fi card, intermittent issues can often be caused by a loose connection in its slot or a poorly connected antenna. Reseating the card and ensuring the antenna wires are securely snapped on can resolve such problems." },
+            { question: "You are trying to flash your motherboard's BIOS/UEFI, but the utility gives an error 'BIOS ROM checksum error.' What does this typically indicate?", options: ["The new BIOS file is corrupted; re-download it.", "The CPU is overheating; let the system cool down.", "The RAM is faulty; replace it.", "The hard drive is failing; back up your data."], answer: 0, explanation: "A 'checksum error' during a BIOS flash indicates that the downloaded BIOS file is either incomplete or corrupted. The system performs a checksum to ensure the integrity of the new firmware before writing it. The correct action is to re-download the file." },
+            { question: "A user reports that after installing a new OS, their computer's fans are constantly running at high speed. What is a likely cause?", options: ["The new OS is incompatible with the CPU.", "Missing or incorrect power management/sensor drivers for the new OS.", "The hard drive is constantly defragmenting.", "The network card is overloaded."], answer: 1, explanation: "If fans run high even when idle after an OS installation, it often points to the OS not correctly communicating with the hardware's power management features and thermal sensors due to missing or generic drivers, preventing proper fan control." }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userAnswers = []; // Stores user's selected option index for each question
+        let resultsChart;
+        let shuffledQuizData = []; // New array for shuffled questions
+        let questionStatus = []; // Stores status for each question: 0=unanswered, 1=correct, 2=incorrect
+
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        
+        const startBtn = document.getElementById('start-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn'); // New button
+        const restartBtn = document.getElementById('restart-btn');
+
+        const questionCounter = document.getElementById('question-counter');
+        // const scoreTracker = document.getElementById('score-tracker'); // Removed from quiz screen
+        const progressBar = document.getElementById('progress-bar');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const explanationContainer = document.getElementById('explanation-container');
+        const explanationText = document.getElementById('explanation-text');
+        const questionIndicatorsGrid = document.getElementById('question-indicators-grid'); // New element
+        
+        const finalScoreEl = document.getElementById('final-score');
+        const scorePercentageEl = document.getElementById('score-percentage');
+        const reviewContainer = document.getElementById('review-container');
+
+        startBtn.addEventListener('click', startQuiz);
+        nextBtn.addEventListener('click', nextQuestion);
+        prevBtn.addEventListener('click', prevQuestion); // New event listener
+        restartBtn.addEventListener('click', restartQuiz);
+        
+        // Fisher-Yates (Knuth) shuffle algorithm
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]]; // Swap elements
+            }
+        }
+
+        function startQuiz() {
+            currentQuestionIndex = 0;
+            score = 0;
+            shuffledQuizData = [...quizData]; // Create a copy of quizData
+            shuffleArray(shuffledQuizData); // Shuffle the copy
+            userAnswers = new Array(shuffledQuizData.length).fill(null); // Initialize userAnswers based on shuffled data length
+            questionStatus = new Array(shuffledQuizData.length).fill(0); // Initialize all questions as unanswered
+
+            startScreen.classList.add('hidden');
+            resultsScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            populateQuestionIndicators(); // Populate grid on start
+            loadQuestion(0); // Load the first question
+        }
+
+        function populateQuestionIndicators() {
+            questionIndicatorsGrid.innerHTML = '';
+            shuffledQuizData.forEach((_, index) => {
+                const indicator = document.createElement('button');
+                indicator.classList.add('question-indicator');
+                indicator.textContent = index + 1;
+                indicator.dataset.questionIndex = index;
+                indicator.addEventListener('click', () => loadQuestion(index));
+                updateIndicatorClass(indicator, index); // Set initial class
+                questionIndicatorsGrid.appendChild(indicator);
+            });
+        }
+
+        function updateIndicatorClass(indicatorElement, index) {
+            indicatorElement.classList.remove('unanswered', 'current', 'correct-answered', 'incorrect-answered');
+            if (index === currentQuestionIndex) {
+                indicatorElement.classList.add('current');
+            } else if (questionStatus[index] === 1) {
+                indicatorElement.classList.add('correct-answered');
+            } else if (questionStatus[index] === 2) {
+                indicatorElement.classList.add('incorrect-answered');
+            } else {
+                indicatorElement.classList.add('unanswered');
+            }
+        }
+
+        function loadQuestion(indexToLoad) {
+            currentQuestionIndex = indexToLoad;
+            resetState();
+            
+            const currentQuestion = shuffledQuizData[currentQuestionIndex]; // Use shuffled data
+            // Highlight current question number
+            questionCounter.innerHTML = `Question <span class="font-bold text-blue-600 text-lg">${currentQuestionIndex + 1}</span> of ${shuffledQuizData.length}`;
+            
+            questionText.innerHTML = currentQuestion.question;
+            // scoreTracker.textContent = `Score: ${score}`; // Removed from here
+            progressBar.style.width = `${((currentQuestionIndex) / shuffledQuizData.length) * 100}%`; // Use shuffled data length
+
+            currentQuestion.options.forEach((option, index) => {
+                const button = document.createElement('button');
+                button.innerHTML = option;
+                button.classList.add('quiz-option', 'w-full', 'text-left', 'p-4', 'border-2', 'border-slate-300', 'rounded-lg', 'hover:bg-slate-100', 'hover:border-blue-500', 'transition-colors', 'duration-200');
+                button.dataset.index = index;
+                button.addEventListener('click', selectAnswer);
+                optionsContainer.appendChild(button);
+            });
+
+            // Re-apply user's previous answer if available
+            if (userAnswers[currentQuestionIndex] !== null) {
+                const selectedIndex = userAnswers[currentQuestionIndex];
+                const correctIndex = currentQuestion.answer;
+                const selectedButton = optionsContainer.querySelector(`[data-index='${selectedIndex}']`);
+                
+                if (selectedButton) { // Ensure button exists before trying to add classes
+                    if (selectedIndex === correctIndex) {
+                        selectedButton.classList.add('correct');
+                    } else {
+                        selectedButton.classList.add('incorrect');
+                        const correctButton = optionsContainer.querySelector(`[data-index='${correctIndex}']`);
+                        if (correctButton) correctButton.classList.add('correct'); // Highlight correct answer
+                    }
+                    Array.from(optionsContainer.children).forEach(button => {
+                        button.disabled = true;
+                    });
+                    explanationText.innerHTML = currentQuestion.explanation;
+                    explanationContainer.classList.remove('hidden');
+                }
+            }
+
+            updateNavigationButtons();
+            updateAllIndicators(); // Update all indicators to reflect current question
+        }
+
+        function resetState() {
+            while (optionsContainer.firstChild) {
+                optionsContainer.removeChild(optionsContainer.firstChild);
+            }
+            explanationContainer.classList.add('hidden');
+            nextBtn.disabled = true;
+            nextBtn.textContent = 'Next Question';
+            // This loop is crucial for clearing colors from previously selected options when navigating back/forth
+            Array.from(document.querySelectorAll('.quiz-option')).forEach(button => {
+                button.classList.remove('correct', 'incorrect');
+            });
+        }
+        
+        function selectAnswer(e) {
+            const selectedButton = e.target;
+            const selectedIndex = parseInt(selectedButton.dataset.index);
+            const currentQuestion = shuffledQuizData[currentQuestionIndex];
+            const correctIndex = currentQuestion.answer;
+            
+            userAnswers[currentQuestionIndex] = selectedIndex;
+
+            if (selectedIndex === correctIndex) {
+                if (questionStatus[currentQuestionIndex] !== 1) { // Only increment score if not already marked correct
+                    score++;
+                }
+                questionStatus[currentQuestionIndex] = 1; // Mark as correct
+                selectedButton.classList.add('correct');
+            } else {
+                if (questionStatus[currentQuestionIndex] !== 2) { // Only mark incorrect if not already
+                    // If it was previously correct and now answered incorrectly, decrement score
+                    if (questionStatus[currentQuestionIndex] === 1) {
+                        score--;
+                    }
+                }
+                questionStatus[currentQuestionIndex] = 2; // Mark as incorrect
+                selectedButton.classList.add('incorrect');
+                const correctButton = optionsContainer.querySelector(`[data-index='${correctIndex}']`);
+                if (correctButton) correctButton.classList.add('correct'); // Highlight correct answer
+            }
+            
+            // scoreTracker.textContent = `Score: ${score}`; // Removed from here
+            
+            Array.from(optionsContainer.children).forEach(button => {
+                button.disabled = true;
+            });
+            
+            explanationText.innerHTML = currentQuestion.explanation;
+            explanationContainer.classList.remove('hidden');
+            nextBtn.disabled = false;
+            
+            if (currentQuestionIndex === shuffledQuizData.length - 1) {
+                nextBtn.textContent = 'Finish Quiz';
+            }
+            updateAllIndicators(); // Update indicators after an answer
+            updateNavigationButtons(); // Update navigation buttons after an answer
+        }
+
+        function updateNavigationButtons() {
+            prevBtn.disabled = currentQuestionIndex === 0;
+            nextBtn.disabled = userAnswers[currentQuestionIndex] === null && currentQuestionIndex < shuffledQuizData.length -1; // Disable next if current not answered and not last question
+
+            if (currentQuestionIndex === shuffledQuizData.length - 1) {
+                if (userAnswers[currentQuestionIndex] !== null) { // Only enable finish if last question is answered
+                    nextBtn.disabled = false;
+                    nextBtn.textContent = 'Finish Quiz';
+                } else {
+                    nextBtn.disabled = true;
+                    nextBtn.textContent = 'Next Question'; // Revert if not answered
+                }
+            } else {
+                nextBtn.textContent = 'Next Question';
+            }
+        }
+
+        function updateAllIndicators() {
+            const indicators = questionIndicatorsGrid.children;
+            Array.from(indicators).forEach((indicator, index) => {
+                updateIndicatorClass(indicator, index);
+            });
+        }
+
+        function nextQuestion() {
+            if (currentQuestionIndex < shuffledQuizData.length - 1) {
+                loadQuestion(currentQuestionIndex + 1);
+            } else {
+                showResults();
+            }
+        }
+
+        function prevQuestion() {
+            if (currentQuestionIndex > 0) {
+                loadQuestion(currentQuestionIndex - 1);
+            }
+        }
+        
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+            
+            const percentage = Math.round((score / shuffledQuizData.length) * 100);
+            finalScoreEl.textContent = `${score} / ${shuffledQuizData.length}`;
+            scorePercentageEl.textContent = `${percentage}%`;
+            
+            renderResultsChart(score, shuffledQuizData.length - score);
+            populateReview();
+        }
+
+        function renderResultsChart(correct, incorrect) {
+            if(resultsChart) {
+                resultsChart.destroy();
+            }
+            const ctx = document.getElementById('results-chart').getContext('2d');
+            resultsChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Correct', 'Incorrect'],
+                    datasets: [{
+                        data: [correct, incorrect],
+                        backgroundColor: ['#22c55e', '#ef4444'],
+                        borderColor: ['#ffffff'],
+                        borderWidth: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                boxWidth: 20,
+                                padding: 20,
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        },
+                        tooltip: {
+                            enabled: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function populateReview() {
+            reviewContainer.innerHTML = '';
+            shuffledQuizData.forEach((question, index) => {
+                const userAnswerIndex = userAnswers[index];
+                const isCorrect = userAnswerIndex === question.answer;
+
+                const reviewItem = document.createElement('div');
+                reviewItem.classList.add('p-4', 'rounded-lg', 'border', isCorrect ? 'border-green-200' : 'border-red-200', 'bg-white');
+
+                const icon = isCorrect 
+                    ? `<span class="text-green-500 font-bold">&#10003;</span>` 
+                    : `<span class="text-red-500 font-bold">&#10007;</span>`;
+
+                let userAnswerText;
+                if(userAnswerIndex !== null && question.options[userAnswerIndex] !== undefined) {
+                    userAnswerText = question.options[userAnswerIndex];
+                } else {
+                    userAnswerText = '<i>Not Answered</i>';
+                }
+                
+                reviewItem.innerHTML = `
+                    <p class="font-semibold text-slate-800">${index + 1}. ${question.question}</p>
+                    <p class="text-sm mt-2 ${isCorrect ? 'text-green-700' : 'text-red-700'}">Your Answer: ${icon} ${userAnswerText}</p>
+                    ${!isCorrect ? `<p class="text-sm mt-1 text-slate-600">Correct Answer: ${question.options[question.answer]}</p>` : ''}
+                    <p class="text-sm mt-2 text-slate-500"><strong>Explanation:</strong> ${question.explanation}</p>
+                `;
+                reviewContainer.appendChild(reviewItem);
+            });
+        }
+
+        function restartQuiz() {
+            startScreen.classList.remove('hidden');
+            resultsScreen.classList.add('hidden');
+        }
+
+    </script>
+</body>
+</html>
+

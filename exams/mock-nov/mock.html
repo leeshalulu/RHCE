@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RHCSA Practical Exam - Paper 2</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Neutrals (Stone) with Amber Accent -->
+    <!-- Application Structure Plan: The SPA is built around a tab-based navigation for Parts A, B, and C. This design choice segments the exam into manageable sections, preventing user overwhelm and allowing focused study on one difficulty level at a time. The initial view includes a dashboard-style overview with key metrics and a donut chart showing mark distribution, providing immediate context. Questions are rendered as individual cards, enhancing readability and logical separation. This interactive, non-linear structure is more effective for learning and review than a linear text document. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Mark allocation per part (30, 40, 30). Goal: Provide a quick visual summary of the exam's structure. Viz/Presentation Method: Donut Chart. Interaction: Tooltip on hover shows marks for each part. Justification: A chart communicates proportional data more effectively than text, aiding in strategic time management. Library/Method: Chart.js (Canvas).
+        - Report Info: Theory and practical questions grouped by exam part. Goal: Present questions in an organized and digestible format. Viz/Presentation Method: Styled cards with clear headings and lists. Interaction: Tab buttons switch the displayed content section. Justification: Cards create visual hierarchy and separation, making the content easier to parse. The tab interaction allows users to control the information flow. Library/Method: Vanilla JS.
+        - Report Info: Technical topics for advanced questions (Storage, Permissions, Networking, Booting). Goal: Add visual cues for quick topic identification. Viz/Presentation Method: Unicode characters styled with HTML/Tailwind. Interaction: None. Justification: Icons improve scannability and add visual interest without increasing page load, making the interface more intuitive. Library/Method: HTML/Tailwind.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            margin: auto;
+            height: 280px;
+            width: 280px;
+        }
+    </style>
+</head>
+<body class="bg-stone-100 text-stone-800">
+
+    <div class="container mx-auto p-4 sm:p-6 lg:p-8">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl sm:text-4xl font-bold text-stone-900">RHCSA Practical Exam</h1>
+            <p class="text-lg text-stone-600">Question Paper 2</p>
+        </header>
+
+        <main>
+            <div class="bg-white rounded-xl shadow-lg p-4 sm:p-6 mb-8">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 items-center">
+                    <div class="md:col-span-2">
+                        <h2 class="text-2xl font-bold text-stone-900 mb-2">Exam Overview</h2>
+                        <p class="text-stone-600 mb-4">
+                            This exam tests core system administration skills for Red Hat Enterprise Linux. It is divided into three parts, each focusing on different competencies, from foundational knowledge to expert-level troubleshooting and configuration. All changes must be persistent across reboots.
+                        </p>
+                        <div class="flex space-x-4 text-center">
+                            <div class="bg-stone-100 p-3 rounded-lg flex-1">
+                                <p class="text-sm font-semibold text-stone-500">Total Time</p>
+                                <p class="text-xl font-bold text-amber-600">3 Hours</p>
+                            </div>
+                            <div class="bg-stone-100 p-3 rounded-lg flex-1">
+                                <p class="text-sm font-semibold text-stone-500">Max Marks</p>
+                                <p class="text-xl font-bold text-amber-600">100</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="marksChart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="flex justify-center mb-8 bg-stone-200 rounded-lg p-1 space-x-1">
+                <button data-tab="partA" class="tab-btn flex-1 py-2 px-4 rounded-md text-sm sm:text-base font-semibold transition-colors duration-300">Part A: Foundation</button>
+                <button data-tab="partB" class="tab-btn flex-1 py-2 px-4 rounded-md text-sm sm:text-base font-semibold transition-colors duration-300">Part B: Advanced</button>
+                <button data-tab="partC" class="tab-btn flex-1 py-2 px-4 rounded-md text-sm sm:text-base font-semibold transition-colors duration-300">Part C: Expert</button>
+            </nav>
+
+            <div id="content">
+                <!-- Content will be injected by JavaScript -->
+            </div>
+        </main>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const examData = {
+                partA: {
+                    title: 'Part A: Simple Theory and Practical Questions',
+                    meta: '30 Marks | 45 Minutes',
+                    description: 'This section covers essential Linux concepts and basic administrative tasks. It assesses your knowledge of the filesystem, user management, networking fundamentals, and service configuration.',
+                    sections: {
+                        theory: {
+                            title: 'Theory',
+                            marks: 10,
+                            questions: [
+                                { q: 'What is the purpose of the `/etc/fstab` file? What are the minimum fields required for an entry in this file?', m: 2 },
+                                { q: 'Explain the concept of `udev` in Linux. How does it relate to device naming?', m: 2 },
+                                { q: 'What is the difference between `dnf install` and `dnf update`?', m: 2 },
+                                { q: 'Describe the function of the `journalctl` command. How can you view logs from a specific service?', m: 2 },
+                                { q: 'What is the default shell for a new user created on RHEL? How can you change a user\'s default shell?', m: 2 }
+                            ]
+                        },
+                        practical: {
+                            title: 'Practical',
+                            marks: 20,
+                            questions: [
+                                { 
+                                    q: 'File Linking', 
+                                    m: 5,
+                                    tasks: [
+                                        'Create a symbolic link named `my_logs` in `/tmp` that points to `/var/log`.',
+                                        'Create a hard link named `kernel_messages` in `/root` that points to `/var/log/messages`.',
+                                        'Verify both links.'
+                                    ]
+                                },
+                                { 
+                                    q: 'User & Group Management', 
+                                    m: 5,
+                                    tasks: [
+                                        'Create a new group named `sales`.',
+                                        'Create a user `salesperson` and add them to the `sales` group as a secondary group.',
+                                        'Set `salesperson`\'s password to `Sales@Pa$$`.',
+                                        'Ensure that `salesperson` cannot use the `su -` command to switch to root.'
+                                    ]
+                                },
+                                { 
+                                    q: 'Time Synchronization', 
+                                    m: 5,
+                                    tasks: [
+                                        'Configure your system to use an NTP server for time synchronization. Use `pool.ntp.org` as the server.',
+                                        'Verify that the time synchronization is working.'
+                                    ]
+                                },
+                                { 
+                                    q: 'Database Service Management', 
+                                    m: 5,
+                                    tasks: [
+                                        'Install the `mariadb-server` package.',
+                                        'Enable and start the `mariadb` service.',
+                                        'Configure the firewall to allow MySQL/MariaDB traffic.',
+                                        'Set the root password for MariaDB to `secure_db_root`. (Note: This is a basic setup, no actual database operations needed).'
+                                    ]
+                                }
+                            ]
+                        }
+                    }
+                },
+                partB: {
+                    title: 'Part B: Advanced Level Practical Questions',
+                    meta: '40 Marks | 1 Hour 15 Minutes',
+                    description: 'This section presents complex scenarios requiring a deeper understanding of system administration. It covers storage partitioning, advanced file permissions with ACLs, network configuration, and boot process troubleshooting.',
+                    questions: [
+                        { 
+                            q: 'Storage Partitioning and Mounting', 
+                            icon: '💾',
+                            m: 10,
+                            tasks: [
+                                'Identify an unused physical disk (e.g., `/dev/sdc`). If none, create a loop device of 2GB.',
+                                'Create two primary partitions on this disk:',
+                                '`part1`: 500MB, formatted with `ext4`, mounted permanently at `/data/projectA`.',
+                                '`part2`: Remaining space, formatted with `xfs`, mounted permanently at `/data/projectB`.',
+                                'Ensure both mounts are configured to be mounted by their UUIDs in `/etc/fstab`.',
+                                'Verify the mounts persist after reboot.'
+                            ]
+                        },
+                        { 
+                            q: 'File Permissions and ACLs', 
+                            icon: '🔐',
+                            m: 10,
+                            tasks: [
+                                'Create a directory `/shared/docs`.',
+                                'Set the group ownership of `/shared/docs` to `sales`.',
+                                'Configure the directory such that any file or directory created within `/shared/docs` automatically inherits the `sales` group ownership.',
+                                'Allow the `sales` group full read, write, and execute permissions on `/shared/docs` and its contents.',
+                                'Deny all other users (not owner or `sales` group) any access to `/shared/docs`.',
+                                'Additionally, allow user `admin` (assume `admin` exists and is not in the `sales` group) read-only access to `/shared/docs` using ACLs.'
+                            ]
+                        },
+                        { 
+                            q: 'Network Bonding/Teaming', 
+                            icon: '🌐',
+                            m: 10,
+                            tasks: [
+                                '**[Theory]** Explain the purpose of network bonding/teaming. Describe two common modes and their benefits.',
+                                '**[Practical]** Assuming you have two additional network interfaces (e.g., `enp0s8`, `enp0s9`), configure a network bond in `mode 1` (active-backup) with a static IP address of `192.168.20.100/24`. Name the bonded interface `bond0`.'
+                            ]
+                        },
+                        { 
+                            q: 'Troubleshooting Boot Issues', 
+                            icon: '🛠️',
+                            m: 10,
+                            tasks: [
+                                'Modify the GRUB configuration to intentionally misspell the root filesystem parameter (e.g., change `root=/dev/mapper/rhel-root` to `root=/dev/mapper/rhel-rot`).',
+                                'Reboot the system.',
+                                'Identify the boot error.',
+                                'Correct the GRUB configuration from the emergency mode or rescue environment.',
+                                'Successfully boot the system into its normal multi-user target.'
+                            ]
+                        }
+                    ]
+                },
+                partC: {
+                    title: 'Part C: Expert Level Questions',
+                    meta: '30 Marks | 1 Hour',
+                    description: 'This section challenges your ability to manage and troubleshoot complex, integrated systems. Topics include advanced SELinux security, container management, and system hardening practices.',
+                    questions: [
+                        { 
+                            q: 'SELinux and Web Server Security', 
+                            icon: '🛡️',
+                            m: 10,
+                            tasks: [
+                                'Configure `httpd` to serve content from a user\'s home directory. Specifically, create a user `webuser` and create `public_html` directory within `webuser`\'s home directory (`/home/webuser/public_html`).',
+                                'Place a simple `index.html` file in `public_html`.',
+                                'Configure `httpd` to serve this `index.html` when accessing `http://localhost/~webuser/`.',
+                                'If SELinux prevents this, identify the necessary SELinux boolean(s) to enable `httpd` to access user home directories for web content, and enable it/them permanently. Do not set SELinux to permissive mode.'
+                            ]
+                        },
+                        { 
+                            q: 'Container Networking and Persistent Storage', 
+                            icon: '📦',
+                            m: 10,
+                            tasks: [
+                                'Pull the `centos/mariadb` container image.',
+                                'Create a persistent volume for the MariaDB container data.',
+                                'Run a MariaDB container named `mydb` using this persistent volume, exposing port 3306.',
+                                'Ensure the container starts automatically on boot.',
+                                'Connect to the MariaDB instance from the host using the `mysql` client (if installed, or assume its presence for verification).'
+                            ]
+                        },
+                        { 
+                            q: 'System Hardening and Auditing', 
+                            icon: '⚙️',
+                            m: 10,
+                            tasks: [
+                                'Disable root direct SSH login.',
+                                'Configure `sudo` for a new user `auditor` such that `auditor` can run `dnf update` and `systemctl restart httpd` without being prompted for a password, but cannot run any other commands as root.',
+                                'Configure the system to send email notifications to `root@localhost` whenever the `sudo` command is used by any user. (Requires a basic mail server setup, assume `postfix` is installed and running, or provide simple `mailx` command usage).'
+                            ]
+                        }
+                    ]
+                }
+            };
+
+            const contentDiv = document.getElementById('content');
+            const tabButtons = document.querySelectorAll('.tab-btn');
+
+            function renderPartA(partData) {
+                return `
+                    <div id="partA" class="tab-content space-y-8">
+                        <div class="text-center bg-white p-6 rounded-lg shadow-md">
+                           <h2 class="text-2xl font-bold text-stone-800">${partData.title}</h2>
+                           <p class="text-stone-500 font-semibold">${partData.meta}</p>
+                           <p class="mt-2 text-stone-600 max-w-3xl mx-auto">${partData.description}</p>
+                        </div>
+                        
+                        <section>
+                            <h3 class="text-xl font-bold mb-4 border-b-2 border-amber-500 pb-2">${partData.sections.theory.title} (${partData.sections.theory.marks} Marks)</h3>
+                            <div class="space-y-4">
+                                ${partData.sections.theory.questions.map((item, index) => `
+                                    <div class="bg-white p-4 rounded-lg shadow-sm">
+                                        <p><strong>Q${index + 1}:</strong> ${item.q} <span class="text-sm font-semibold text-stone-500 float-right">[${item.m} Marks]</span></p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </section>
+                        
+                        <section>
+                            <h3 class="text-xl font-bold mb-4 border-b-2 border-amber-500 pb-2">${partData.sections.practical.title} (${partData.sections.practical.marks} Marks)</h3>
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                ${partData.sections.practical.questions.map(item => `
+                                    <div class="bg-white p-5 rounded-lg shadow-sm flex flex-col">
+                                        <div class="flex-grow">
+                                            <h4 class="font-bold text-lg text-stone-800">${item.q}</h4>
+                                            <ul class="list-disc list-inside mt-2 space-y-2 text-stone-700">
+                                                ${item.tasks.map(task => `<li>${task}</li>`).join('')}
+                                            </ul>
+                                        </div>
+                                        <p class="text-right font-bold text-amber-600 mt-4 pt-2 border-t border-stone-200">[${item.m} Marks]</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </section>
+                    </div>
+                `;
+            }
+
+            function renderPartBOrC(partData, partId) {
+                return `
+                    <div id="${partId}" class="tab-content space-y-8">
+                        <div class="text-center bg-white p-6 rounded-lg shadow-md">
+                           <h2 class="text-2xl font-bold text-stone-800">${partData.title}</h2>
+                           <p class="text-stone-500 font-semibold">${partData.meta}</p>
+                           <p class="mt-2 text-stone-600 max-w-3xl mx-auto">${partData.description}</p>
+                        </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            ${partData.questions.map((item) => `
+                                <div class="bg-white p-5 rounded-lg shadow-sm flex flex-col">
+                                    <div class="flex-grow">
+                                        <h3 class="text-lg font-bold text-stone-800 mb-3"><span class="text-2xl mr-2">${item.icon}</span>${item.q}</h3>
+                                        <ul class="list-decimal list-inside space-y-2 text-stone-700 pl-2">
+                                            ${item.tasks.map(task => `<li>${task.replace(/\*\*\[(Practical|Theory)\]\*\*/g, '<strong>[$1]</strong>')}</li>`).join('')}
+                                        </ul>
+                                    </div>
+                                    <p class="text-right font-bold text-amber-600 mt-4 pt-2 border-t border-stone-200">[${item.m} Marks]</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+            
+            contentDiv.innerHTML = `
+                ${renderPartA(examData.partA)}
+                ${renderPartBOrC(examData.partB, 'partB')}
+                ${renderPartBOrC(examData.partC, 'partC')}
+            `;
+
+            const tabContents = document.querySelectorAll('.tab-content');
+
+            function switchTab(tabId) {
+                tabContents.forEach(content => {
+                    content.style.display = content.id === tabId ? 'block' : 'none';
+                });
+                tabButtons.forEach(button => {
+                    if (button.dataset.tab === tabId) {
+                        button.classList.add('bg-amber-500', 'text-white');
+                        button.classList.remove('text-stone-600', 'hover:bg-stone-300');
+                    } else {
+                        button.classList.remove('bg-amber-500', 'text-white');
+                        button.classList.add('text-stone-600', 'hover:bg-stone-300');
+                    }
+                });
+            }
+
+            tabButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    switchTab(button.dataset.tab);
+                });
+            });
+
+            // Initial setup
+            switchTab('partA');
+            
+            // Chart.js implementation
+            const ctx = document.getElementById('marksChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Part A: Foundation', 'Part B: Advanced', 'Part C: Expert'],
+                    datasets: [{
+                        label: 'Marks Distribution',
+                        data: [30, 40, 30],
+                        backgroundColor: [
+                            'rgb(59, 130, 246, 0.8)', // Blue
+                            'rgb(249, 115, 22, 0.8)', // Orange
+                            'rgb(22, 163, 74, 0.8)'  // Green
+                        ],
+                        borderColor: [
+                            'rgb(59, 130, 246)',
+                            'rgb(249, 115, 22)',
+                            'rgb(22, 163, 74)'
+                        ],
+                        borderWidth: 1,
+                        hoverOffset: 10
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        },
+                        title: {
+                            display: true,
+                            text: 'Marks Distribution by Part',
+                            padding: {
+                                bottom: 10
+                            },
+                             font: {
+                                weight: 'bold'
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed !== null) {
+                                        label += context.parsed + ' Marks';
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    },
+                    cutout: '60%'
+                }
+            });
+
+        });
+    </script>
+
+</body>
+</html>
+
+

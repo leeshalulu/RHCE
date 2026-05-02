@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synnefo Solutions N+ Quiz</title>
+    <!-- Load Tailwind CSS for styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Apply Inter font and basic body styling */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5; /* Light gray background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        /* Custom scrollbar for better aesthetics */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0e0e0;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        /* Style for clickable answer options (now buttons) */
+        .answer-option-btn {
+            text-align: left; /* Align text to the left */
+            padding: 0.75rem 1.25rem; /* More padding for better click target */
+            border-radius: 0.75rem; /* More rounded corners */
+            background-color: #f8fafc; /* Light background for buttons */
+            border: 1px solid #cbd5e1; /* Subtle border */
+            color: #334155; /* Darker text color */
+            font-size: 1rem;
+            font-weight: 500; /* Medium font weight */
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); /* Subtle shadow */
+        }
+        .answer-option-btn:hover:not(.disabled) {
+            background-color: #e2e8f0; /* Light gray on hover */
+            border-color: #94a3b8;
+            transform: translateY(-1px); /* Slight lift effect */
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .answer-option-btn.correct {
+            background-color: #d1fae5; /* Light green for correct */
+            border-color: #34d399; /* Green border */
+            color: #065f46; /* Dark green text */
+            font-weight: bold;
+            box-shadow: 0 4px 6px -1px rgba(52, 211, 153, 0.2), 0 2px 4px -1px rgba(52, 211, 153, 0.1);
+        }
+        .answer-option-btn.incorrect {
+            background-color: #fee2e2; /* Light red for incorrect */
+            border-color: #ef4444; /* Red border */
+            color: #991b1b; /* Dark red text */
+            font-weight: bold;
+            box-shadow: 0 4px 6px -1px rgba(239, 68, 68, 0.2), 0 2px 4px -1px rgba(239, 68, 68, 0.1);
+        }
+        .answer-option-btn.disabled {
+            pointer-events: none; /* Disable clicks after selection */
+            cursor: default;
+            opacity: 0.7; /* Slightly dim disabled buttons */
+            transform: none; /* Remove lift effect on disabled */
+            box-shadow: none; /* Remove shadow on disabled */
+        }
+        .answer-option-btn.disabled:hover {
+            background-color: #f8fafc; /* Keep original background on disabled hover */
+            border-color: #cbd5e1; /* Keep original border on disabled hover */
+        }
+        /* Style for flag button */
+        .flag-btn {
+            background-color: #e0e0e0; /* Default gray */
+            color: #333;
+            border: 1px solid #ccc;
+            padding: 0.5rem 1rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            transition: all 0.2s ease-in-out;
+        }
+        .flag-btn.flagged {
+            background-color: #fcd34d; /* Yellow for flagged */
+            color: #78350f;
+            border-color: #fbbf24;
+        }
+        .flag-btn:hover:not(.flagged) {
+            background-color: #d4d4d4;
+        }
+        .flag-btn.flagged:hover {
+            background-color: #fbbf24;
+        }
+
+        /* Styles for question navigation buttons */
+        .question-nav-button {
+            width: 2.2rem; /* Fixed width for numbers */
+            height: 2.2rem; /* Fixed height */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-radius: 9999px; /* Fully rounded */
+            background-color: #e2e8f0; /* Light gray default */
+            color: #475569; /* Darker text */
+            font-size: 0.875rem; /* Small font size */
+            font-weight: 600; /* Semi-bold */
+            cursor: pointer;
+            transition: all 0.2s ease-in-out;
+            margin: 0.25rem; /* Small margin around buttons */
+            flex-shrink: 0; /* Prevent shrinking */
+        }
+        .question-nav-button:hover {
+            background-color: #cbd5e1;
+        }
+        .question-nav-button.current-q-nav {
+            background-color: #4f46e5; /* Indigo for current */
+            color: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        .question-nav-button.answered-q-nav {
+            background-color: #86efac; /* Light green for answered */
+            color: #166534;
+        }
+        .question-nav-button.flagged-q-nav {
+            border: 2px solid #fbbf24; /* Yellow border for flagged */
+            box-shadow: 0 0 0 2px #fcd34d; /* Yellow glow */
+        }
+        /* Combine flagged and answered */
+        .question-nav-button.answered-q-nav.flagged-q-nav {
+            background-color: #d1fae5; /* Still light green */
+            border-color: #fbbf24; /* Yellow border */
+            box-shadow: 0 0 0 2px #fcd34d; /* Yellow glow */
+        }
+    </style>
+</head>
+<body class="selection:bg-blue-200 selection:text-blue-800">
+    <div class="quiz-container bg-white p-8 md:p-12 rounded-xl shadow-2xl max-w-4xl w-full border border-gray-200">
+        <h1 class="text-4xl md:text-5xl font-extrabold text-center mb-8 leading-tight
+                   bg-gradient-to-r from-blue-700 to-green-700 text-transparent bg-clip-text">
+            Synnefo Solutions N+ Quiz
+        </h1>
+
+        <!-- Intro Page -->
+        <div id="intro-page" class="text-center">
+            <p class="text-lg text-gray-700 mb-8">
+                Welcome to the Synnefo Solutions N+ Quiz! Test your knowledge on various networking topics, from basic concepts to advanced configurations.
+            </p>
+            <button id="start-quiz-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-8 rounded-lg shadow-lg transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-75">
+                Start Quiz
+            </button>
+        </div>
+
+        <!-- Main Quiz Area (hidden initially) -->
+        <div id="quiz-game-area" class="hidden">
+            <!-- Question Navigation Bar -->
+            <div id="question-navigation" class="flex flex-wrap justify-center p-2 mb-6 bg-gray-100 rounded-lg shadow-inner overflow-x-auto">
+                <!-- Question number buttons will be dynamically inserted here -->
+            </div>
+
+            <!-- Question Progress Indicator -->
+            <div id="progress-indicator" class="text-center text-gray-600 text-sm mb-6">
+                Question <span id="current-q-num">1</span> of <span id="total-q-count"></span>
+            </div>
+
+            <!-- Quiz Questions will be dynamically loaded here -->
+            <div id="quiz-questions-container"></div>
+
+            <div class="flex justify-between items-center mt-8">
+                <!-- Flag Button -->
+                <button id="flag-btn" class="flag-btn">
+                    Flag Question
+                </button>
+
+                <!-- Next Question Button -->
+                <button id="next-question-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-6 rounded-lg shadow-lg transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-opacity-75 hidden">
+                    Next Question
+                </button>
+            </div>
+
+            <!-- Review Flagged Button -->
+            <button id="review-flagged-btn" class="mt-4 mx-auto block bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-yellow-500 focus:ring-opacity-75 hidden">
+                Review Flagged Question (<span id="flagged-count">0</span>)
+            </button>
+        </div>
+
+        <!-- Score Card Page (hidden initially) -->
+        <div id="score-card-page" class="mt-12 p-6 bg-purple-100 border border-purple-300 rounded-lg shadow-md text-center hidden">
+            <h2 class="text-2xl font-bold text-purple-800 mb-2">Quiz Completed!</h2>
+            <p class="text-xl text-purple-700">Your Score: <span id="final-score" class="font-extrabold text-3xl">0</span> / <span id="final-total-questions" class="font-extrabold text-3xl">0</span></p>
+            <button id="restart-quiz-btn" class="mt-6 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 px-4 rounded-lg shadow-md transition duration-300 ease-in-out transform hover:scale-105 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-opacity-75">
+                Restart Quiz
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // Define the quiz questions, options, correct answers, and explanations
+        const originalQuizQuestions = [
+            // Easy Questions
+            {
+                type: 'easy',
+                question: 'What is the general term for connecting two or more computers to share resources?',
+                options: ['a) Computing', 'b) Networking', 'c) Printing', 'd) Programming'],
+                correctAnswerIndex: 1, // 'b) Networking'
+                explanation: 'Networking refers to the practice of connecting computers and other devices to allow them to share data and resources.'
+            },
+            {
+                type: 'easy',
+                question: 'Which of the following is the largest global network of computers?',
+                options: ['a) LAN', 'b) WAN', 'c) Internet', 'd) MAN'],
+                correctAnswerIndex: 2, // 'c) Internet'
+                explanation: 'The Internet is a global system of interconnected computer networks that uses the Internet protocol suite (TCP/IP) to communicate between networks and devices.'
+            },
+            {
+                type: 'easy',
+                question: 'Which type of network typically covers a small geographical area like an office building?',
+                options: ['a) WAN', 'b) MAN', 'c) LAN', 'd) GAN'],
+                correctAnswerIndex: 2, // 'c) LAN'
+                explanation: 'A Local Area Network (LAN) connects computers within a limited area such as a residence, school, laboratory, university campus, or office building.'
+            },
+            {
+                type: 'easy',
+                question: 'What essential hardware component allows a computer to connect to a network?',
+                options: ['a) CPU', 'b) RAM', 'c) NIC', 'd) HDD'],
+                correctAnswerIndex: 2, // 'c) NIC'
+                explanation: 'A Network Interface Card (NIC) is a hardware component that connects a computer to a computer network.'
+            },
+            {
+                type: 'easy',
+                question: 'Which device connects multiple computers in a local area network and forwards data to the correct destination?',
+                options: ['a) Modem', 'b) Router', 'c) Switch', 'd) Hub'],
+                correctAnswerIndex: 2, // 'c) Switch'
+                explanation: 'A network switch connects devices in a computer network and uses packet switching to receive, process, and forward data to the destination device.'
+            },
+            {
+                type: 'easy',
+                question: 'Which physical arrangement of network devices looks like a central hub with all devices connected to it?',
+                options: ['a) Bus', 'b) Ring', 'c) Star', 'd) Mesh'],
+                correctAnswerIndex: 2, // 'c) Star'
+                explanation: 'In a star topology, all network devices are connected to a central device, such as a hub or a switch.'
+            },
+            {
+                type: 'easy',
+                question: 'What is the unique numerical label assigned to each device connected to a computer network?',
+                options: ['a) MAC Address', 'b) IP Address', 'c) Serial Number', 'd) Product Key'],
+                correctAnswerIndex: 1, // 'b) IP Address'
+                explanation: 'An IP (Internet Protocol) address is a numerical label assigned to each device connected to a computer network that uses the Internet Protocol for communication.'
+            },
+            {
+                type: 'easy',
+                question: 'In the decimal number system, how many unique digits are there?',
+                options: ['a) 2', 'b) 8', 'c) 10', 'd) 16'],
+                correctAnswerIndex: 2, // 'c) 10'
+                explanation: 'The decimal number system (base-10) uses ten unique digits: 0, 1, 2, 3, 4, 5, 6, 7, 8, and 9.'
+            },
+            {
+                type: 'easy',
+                question: 'Which class of IPv4 address is commonly used for small to medium-sized private networks?',
+                options: ['a) Class A', 'b) Class B', 'c) Class C', 'd) Class D'],
+                correctAnswerIndex: 2, // 'c) Class C'
+                explanation: 'Class C IPv4 addresses are typically used for small to medium-sized networks, where the first three octets identify the network and the last octet identifies the host.'
+            },
+            {
+                type: 'easy',
+                question: 'What part of an IP address identifies the specific network a device belongs to?',
+                options: ['a) Host ID', 'b) Network ID', 'c) Broadcast ID', 'd) Private ID'],
+                correctAnswerIndex: 1, // 'b) Network ID'
+                explanation: 'An IP address is divided into two parts: the Network ID, which identifies the network, and the Host ID, which identifies a specific device on that network.'
+            },
+            {
+                type: 'easy',
+                question: 'Which type of IP address is directly routable over the public internet?',
+                options: ['a) Private IP', 'b) Public IP', 'c) Loopback IP', 'd) Reserved IP'],
+                correctAnswerIndex: 1, // 'b) Public IP'
+                explanation: 'Public IP addresses are globally unique and can be routed across the internet, allowing devices to be directly accessible from anywhere on the internet.'
+            },
+            {
+                type: 'easy',
+                question: 'What is the process of dividing a large network into smaller, more manageable sub-networks called?',
+                options: ['a) Routing', 'b) Switching', 'c) Subnetting', 'd) Broadcasting'],
+                correctAnswerIndex: 2, // 'c) Subnetting'
+                explanation: 'Subnetting is the process of dividing a single large network into smaller, logical sub-networks (subnets) to improve efficiency and security.'
+            },
+            {
+                type: 'easy',
+                question: 'Which device acts as a translator for different network protocols and routes data between disparate networks?',
+                options: ['a) Switch', 'b) Hub', 'c) Repeater', 'd) Router'],
+                correctAnswerIndex: 3, // 'd) Router'
+                explanation: 'A router is a networking device that forwards data packets between computer networks. Routers perform the traffic directing functions on the Internet.'
+            },
+            {
+                type: 'easy',
+                question: 'What is the process of attaching RJ45 connectors to the ends of Ethernet cables?',
+                options: ['a) Wiring', 'b) Splicing', 'c) Crimping', 'd) Soldering'],
+                correctAnswerIndex: 2, // 'c) Crimping'
+                explanation: 'Crimping is the process of joining two pieces of metal or other material by deforming one or both of them to hold the other. In networking, it refers to attaching connectors like RJ45 to cables.'
+            },
+            {
+                type: 'easy',
+                question: 'How many distinct layers are defined in the OSI (Open Systems Interconnection) model?',
+                options: ['a) 4', 'b) 5', 'c) 6', 'd) 7'],
+                correctAnswerIndex: 3, // 'd) 7'
+                explanation: 'The OSI model consists of seven layers: Physical, Data Link, Network, Transport, Session, Presentation, and Application.'
+            },
+
+            // Advanced Questions
+            {
+                type: 'advanced',
+                question: 'Explain the key distinction between "Network" and "Internetworking."',
+                options: [
+                    'a) Network is a single collection of devices, while Internetworking is the process of connecting multiple such networks together.',
+                    'b) Network refers to physical connections, while Internetworking refers to logical connections.',
+                    'c) Network is a software concept, while Internetworking is a hardware concept.',
+                    'd) They are synonymous terms used interchangeably.'
+                ],
+                correctAnswerIndex: 0, // 'a) Network is a single collection of devices...'
+                explanation: 'A "Network" is a collection of interconnected devices. "Internetworking" is the broader concept and process of connecting multiple, distinct networks (inter-networks) to allow them to communicate seamlessly as a larger, unified system, often using routers and protocols like IP.'
+            },
+            {
+                type: 'advanced',
+                question: 'Which type of network is designed to cover a metropolitan area, often connecting multiple LANs within a city?',
+                options: ['a) LAN', 'b) WAN', 'c) MAN', 'd) PAN'],
+                correctAnswerIndex: 2, // 'c) MAN'
+                explanation: 'A Metropolitan Area Network (MAN) is a computer network that interconnects users with computer resources in a geographic area or region larger than that covered by a Local Area Network (LAN) but smaller than that covered by a Wide Area Network (WAN).'
+            },
+            {
+                type: 'advanced',
+                question: 'What is the primary function of the Network Interface Card (NIC) in a computer?',
+                options: [
+                    'a) To manage power distribution.',
+                    'b) To enable wireless communication only.',
+                    'c) To provide the physical connection to a network and process data at the data link layer.',
+                    'd) To store temporary system data.'
+                ],
+                correctAnswerIndex: 2, // 'c) To provide the physical connection...'
+                explanation: 'The NIC enables a computer to connect to a network. It handles the physical transmission of data and operates at the Data Link Layer (Layer 2) of the OSI model, using MAC addresses.'
+            },
+            {
+                type: 'advanced',
+                question: 'Which networking device operates at Layer 2 of the OSI model and uses MAC addresses to forward data frames efficiently to specific ports?',
+                options: ['a) Router', 'b) Hub', 'c) Switch', 'd) Repeater'],
+                correctAnswerIndex: 2, // 'c) Switch'
+                explanation: 'A switch operates at the Data Link Layer (Layer 2) and maintains a MAC address table to intelligently forward frames only to the port connected to the intended destination device.'
+            },
+            {
+                type: 'advanced',
+                question: 'In a Ring topology, what is a potential disadvantage if one node or cable segment fails?',
+                options: [
+                    'a) Only that specific node is affected.',
+                    'b) The entire network can become inoperable.',
+                    'c) Data automatically reroutes through other paths.',
+                    'd) Network performance will improve due to less traffic.'
+                ],
+                correctAnswerIndex: 1, // 'b) The entire network can become inoperable.'
+                explanation: 'In a basic ring topology, if one cable or node fails, it can break the entire ring, preventing communication across the network. Some modern ring implementations have fault tolerance mechanisms.'
+            },
+            {
+                type: 'advanced',
+                question: 'Convert the binary number `11011` to its decimal equivalent.',
+                options: ['a) 25', 'b) 27', 'c) 29', 'd) 31'],
+                correctAnswerIndex: 1, // 'b) 27'
+                explanation: 'Binary 11011 is calculated as: (1 * 2^4) + (1 * 2^3) + (0 * 2^2) + (1 * 2^1) + (1 * 2^0) = 16 + 8 + 0 + 2 + 1 = 27.'
+            },
+            {
+                type: 'advanced',
+                question: 'Which IPv4 address class is characterized by having its first octet range from 128 to 191?',
+                options: ['a) Class A', 'b) Class B', 'c) Class C', 'd) Class D'],
+                correctAnswerIndex: 1, // 'b) Class B'
+                explanation: 'Class B IPv4 addresses have the first two bits as 10, resulting in a first octet range from 128 to 191. They are used for medium to large networks.'
+            },
+            {
+                type: 'advanced',
+                question: 'What is the "Octet Rule" in the context of IPv4 addressing?',
+                options: [
+                    'a) IP addresses must always have 8 segments.',
+                    'b) Each of the four parts (octets) of an IPv4 address must contain a decimal value between 0 and 255.',
+                    'c) Only 8 devices can connect to a given network.',
+                    'd) The network ID must be divisible by 8.'
+                ],
+                correctAnswerIndex: 1, // 'b) Each of the four parts...'
+                explanation: 'The Octet Rule states that each of the four octets (8-bit segments) in an IPv4 address must have a decimal value between 0 and 255, inclusive.'
+            },
+            {
+                type: 'advanced',
+                question: 'Given an IP address of `192.168.1.10` with its default subnet mask, what is the Network ID (Network Area)?',
+                options: ['a) `192.168.1.0`', 'b) `192.168.0.0`', 'c) `192.0.0.0`', 'd) `192.168.1.10`'],
+                correctAnswerIndex: 0, // 'a) `192.168.1.0`'
+                explanation: 'For a Class C address like 192.168.1.10, the default subnet mask is 255.255.255.0. The Network ID is derived by performing a bitwise AND operation between the IP address and the subnet mask, which results in 192.168.1.0.'
+            },
+            {
+                type: 'advanced',
+                question: '10. What is the Broadcast ID for the network `172.16.0.0/16`?',
+                options: ['a) `172.16.0.1`', 'b) `172.16.255.254`', 'c) `172.16.255.255`', 'd) `172.16.0.0`'],
+                correctAnswerIndex: 2, // 'c) `172.16.255.255`'
+                explanation: 'For a /16 network, the first two octets are the network portion, and the last two octets are for hosts. The broadcast address has all host bits set to 1, making it 172.16.255.255.'
+            },
+            {
+                type: 'advanced',
+                question: 'What is the primary characteristic of Private IP addresses?',
+                options: [
+                    'a) They are globally unique and routable on the internet.',
+                    'b) They are used for communication within an organization\'s internal network and are not routable on the public internet.',
+                    'c) They are assigned dynamically by ISPs.',
+                    'd) They are reserved for future use by IANA.'
+                ],
+                correctAnswerIndex: 1, // 'b) They are used for communication...'
+                explanation: 'Private IP addresses are non-routable on the public internet and are used for internal network communication to conserve public IP addresses. Examples include 10.0.0.0/8, 172.16.0.0/12, and 192.168.0.0/16.'
+            },
+            {
+                type: 'advanced',
+                question: 'What does CIDR (Classless Inter-Domain Routing) representation allow for in IP addressing compared to classful addressing?',
+                options: [
+                    'a) It eliminates the need for IP addresses entirely.',
+                    'b) It allows for flexible and more efficient allocation of IP address blocks, moving away from fixed class boundaries.',
+                    'c) It is exclusively used for IPv6 addresses.',
+                    'd) It only supports /8, /16, and /24 subnet masks.'
+                ],
+                correctAnswerIndex: 1, // 'b) It allows for flexible...'
+                explanation: 'CIDR allows for more granular and efficient allocation of IP address space by using variable-length subnet masks, breaking free from the rigid boundaries of traditional A, B, and C classes.'
+            },
+            {
+                type: 'advanced',
+                question: 'What is the purpose of the "ANDing Process" when a host determines if a destination IP address is on the local network or a remote network?',
+                options: [
+                    'a) To encrypt the IP address for security.',
+                    'b) To combine the IP address with the subnet mask to derive the network address.',
+                    'c) To apply a logical OR operation to the IP address.',
+                    'd) To assign a new IP address to the host.'
+                ],
+                correctAnswerIndex: 1, // 'b) To combine the IP address...'
+                explanation: 'The ANDing process involves performing a bitwise AND operation between a device\'s IP address and its subnet mask to determine its network address. This is crucial for routing decisions.'
+            },
+            {
+                type: 'advanced',
+                question: 'How does VLSM (Variable Length Subnet Masking) contribute to more efficient IP address utilization?',
+                options: [
+                    'a) By forcing all subnets to have the same number of hosts.',
+                    'b) By allowing different subnet masks for different subnets, which means subnet sizes can be tailored to specific host requirements.',
+                    'c) By eliminating the need for a default gateway.',
+                    'd) By only using public IP addresses.'
+                ],
+                correctAnswerIndex: 1, // 'b) By allowing different subnet masks...'
+                explanation: 'VLSM enables network administrators to use subnet masks of different lengths within the same network, allowing for more efficient allocation of IP addresses based on the actual number of hosts required in each subnet.'
+            },
+            {
+                type: 'advanced',
+                question: 'At which layer of the OSI model do network layer devices like routers primarily operate to forward packets between different networks?',
+                options: ['a) Physical Layer', 'b) Data Link Layer', 'c) Network Layer', 'd) Transport Layer'],
+                correctAnswerIndex: 2, // 'c) Network Layer'
+                explanation: 'Routers operate at the Network Layer (Layer 3) of the OSI model. They use IP addresses to make routing decisions and forward packets between different networks.'
+            },
+
+            // Difficult Questions
+            {
+                type: 'difficult',
+                question: 'Differentiate between "Inter-Network" and the broader concept of "Internetworking," providing a practical example for each.',
+                options: [
+                    'a) Inter-Network is a single LAN, Internetworking is a WAN.',
+                    'b) Inter-Network refers to connecting two or more distinct networks, while Internetworking encompasses the entire architecture, protocols, and processes that enable these disparate networks to communicate seamlessly as a larger system.',
+                    'c) Inter-Network is for wired connections, Internetworking is for wireless.',
+                    'd) They are fundamentally the same concept, just different terminology.'
+                ],
+                correctAnswerIndex: 1, // 'b) Inter-Network refers to connecting...'
+                explanation: 'An "Inter-Network" is simply two or more distinct networks connected (e.g., two separate office LANs connected by a router). "Internetworking" is the comprehensive discipline and set of technologies (like TCP/IP, routing protocols, DNS) that facilitate the communication and seamless operation of these connected networks as a unified system, exemplified by the global Internet itself.'
+            },
+            {
+                type: 'difficult',
+                question: 'List three fundamental requirements or components necessary to establish a functioning computer network.',
+                options: [
+                    'a) Printers, scanners, and cameras.',
+                    'b) Operating system, applications, and internet browser.',
+                    'c) Network Interface Cards (NICs), transmission media (cables/wireless signals), and a common set of communication protocols (e.g., TCP/IP).',
+                    'd) Large hard drive, powerful CPU, and abundant RAM.'
+                ],
+                correctAnswerIndex: 2, // 'c) Network Interface Cards (NICs)...'
+                explanation: 'Essential components for a network include NICs for device connectivity, transmission media (like Ethernet cables or Wi-Fi) for data transfer, and a set of communication protocols (like TCP/IP) to govern how data is formatted and exchanged.'
+            },
+            {
+                type: 'difficult',
+                question: 'Explain the key operational difference between a network Hub and a network Switch in terms of how they handle incoming data frames and manage traffic.',
+                options: [
+                    'a) Hubs are faster than switches because they don\'t process data.',
+                    'b) Hubs broadcast incoming frames to all connected ports, regardless of the destination, leading to collisions. Switches learn MAC addresses and forward frames only to the specific port connected to the destination device, reducing collisions and improving efficiency.',
+                    'c) Switches operate at Layer 1, while Hubs operate at Layer 2.',
+                    'd) Hubs are managed devices, while switches are unmanaged.'
+                ],
+                correctAnswerIndex: 1, // 'b) Hubs broadcast incoming frames...'
+                explanation: 'Hubs are Layer 1 devices that simply repeat signals to all ports, creating a single collision domain. Switches are Layer 2 devices that learn MAC addresses and forward frames only to the intended destination port, creating separate collision domains and improving network performance.'
+            },
+            {
+                type: 'difficult',
+                question: 'Describe the characteristics of a Mesh Topology, and identify one major advantage and one significant disadvantage of this topology.',
+                options: [
+                    'a) Mesh: All devices connect to a central point. Advantage: Easy to manage. Disadvantage: Single point of failure.',
+                    'b) Mesh: Each device is connected directly to every other device in the network. Advantage: High redundancy and fault tolerance. Disadvantage: High cabling cost, complex installation, and difficult scalability.',
+                    'c) Mesh: Devices are connected in a linear fashion. Advantage: Low cost. Disadvantage: Cable break affects the entire network.',
+                    'd) Mesh: Devices are connected in a circular fashion. Advantage: Good for small networks. Disadvantage: Requires token passing.'
+                ],
+                correctAnswerIndex: 1, // 'b) Mesh: Each device is connected directly...'
+                explanation: 'In a mesh topology, every device is interconnected with every other device, providing high fault tolerance and redundancy. However, this comes at the cost of significant cabling and installation complexity, making it expensive and less scalable for large networks.'
+            },
+            {
+                type: 'difficult',
+                question: 'Convert the hexadecimal number `5A` to its binary equivalent.',
+                options: ['a) `01011010`', 'b) `10100101`', 'c) `01010101`', 'd) `10101010`'],
+                correctAnswerIndex: 0, // 'a) `01011010`'
+                explanation: 'To convert hexadecimal to binary, convert each hex digit to its 4-bit binary equivalent: 5 (hex) = 0101 (binary), A (hex) = 1010 (binary). Combining them gives 01011010.'
+            },
+            {
+                type: 'difficult',
+                question: 'An organization requires a single network segment that can accommodate approximately 250,000 hosts. Which IPv4 class would provide enough addresses, and why?',
+                options: [
+                    'a) Class A, as it provides millions of host addresses ($2^{24}-2$).',
+                    'b) Class B, as it provides over 65,000 host addresses ($2^{16}-2$), which is sufficient.',
+                    'c) Class C, as it is suitable for large networks.',
+                    'd) Class D, as it is used for broadcast addresses.'
+                ],
+                correctAnswerIndex: 1, // 'b) Class B, as it provides over 65,000...'
+                explanation: 'A Class B network provides $2^{16}-2 = 65,534$ usable host addresses, which is the only class among the options that can accommodate approximately 250,000 hosts without subnetting into multiple smaller networks (though in practice, larger organizations would use CIDR and subnetting).'
+            },
+            {
+                type: 'difficult',
+                question: 'Given the IP address `172.16.50.10` and a subnet mask of `255.255.255.0`, determine both the Network ID and the Host ID portion of the address.',
+                options: [
+                    'a) Network ID: `172.16.50.0`, Host ID: `0.0.0.10`',
+                    'b) Network ID: `172.16.0.0`, Host ID: `0.0.50.10`',
+                    'c) Network ID: `172.0.0.0`, Host ID: `0.16.50.10`',
+                    'd) Network ID: `172.16.50.10`, Host ID: `0.0.0.0`'
+                ],
+                correctAnswerIndex: 0, // 'a) Network ID: `172.16.50.0`, Host ID: `0.0.0.10`'
+                explanation: 'The subnet mask 255.255.255.0 indicates that the first three octets are for the network. Performing a bitwise AND between 172.16.50.10 and 255.255.255.0 yields a Network ID of 172.16.50.0. The remaining part, 0.0.0.10, is the Host ID.'
+            },
+            {
+                type: 'difficult',
+                question: 'Calculate the total number of usable host IP addresses available in a network defined by the CIDR notation `/28`.',
+                options: ['a) 2', 'b) 6', 'c) 14', 'd) 30'],
+                correctAnswerIndex: 2, // 'c) 14'
+                explanation: 'A /28 CIDR mask means 28 network bits. Since an IPv4 address has 32 bits, there are 32 - 28 = 4 host bits. The total number of addresses is $2^4 = 16$. Subtracting the network address and broadcast address ($16 - 2$) gives 14 usable host addresses.'
+            },
+            {
+                type: 'difficult',
+                question: 'What is the critical role of a "Gateway" in enabling communication between devices in different subnets or networks?',
+                options: [
+                    'a) It serves as a firewall to block all incoming traffic.',
+                    'b) It is a network device (usually a router) that acts as an exit point for a local network, forwarding traffic destined for other networks.',
+                    'c) It assigns IP addresses to all devices in the network.',
+                    'd) It only allows internal network communication.'
+                ],
+                correctAnswerIndex: 1, // 'b) It is a network device...'
+                explanation: 'A gateway (typically a router) serves as the entry and exit point for a network. When a device needs to communicate with a device on a different network, it sends the traffic to its configured default gateway, which then routes the traffic appropriately.'
+            },
+            {
+                type: 'difficult',
+                question: 'Explain the distinct functions of a Network ID and a Broadcast ID within an IPv4 subnet.',
+                options: [
+                    'a) Network ID identifies the specific network segment, while Broadcast ID is used to send data to all devices within that specific segment.',
+                    'b) Network ID is for individual hosts, Broadcast ID is for groups.',
+                    'c) Network ID is a public address, Broadcast ID is a private address.',
+                    'd) They are interchangeable and serve the same purpose.'
+                ],
+                correctAnswerIndex: 0, // 'a) Network ID identifies the specific network segment...'
+                explanation: 'The Network ID (or Network Address) is the first address in a subnet, used to identify the subnet itself. The Broadcast ID (or Broadcast Address) is the last address in a subnet, used to send data to all devices simultaneously within that specific subnet.'
+            },
+            {
+                type: 'difficult',
+                question: 'Why are Private IP address ranges essential in today\'s internet, and what specific technology allows devices with Private IPs to communicate with the Public Internet?',
+                options: [
+                    'a) They are for highly secure government networks; VPN.',
+                    'b) They conserve the limited supply of Public IPv4 addresses and are used for internal network communication; Network Address Translation (NAT) allows them to access the internet.',
+                    'c) They provide faster connection speeds; QoS.',
+                    'd) They are only used for testing purposes; Proxy servers.'
+                ],
+                correctAnswerIndex: 1, // 'b) They conserve the limited supply...'
+                explanation: 'Private IP addresses help conserve the dwindling supply of Public IPv4 addresses by allowing multiple devices within a private network to share a single public IP address. Network Address Translation (NAT) is the technology that translates private IP addresses to public IP addresses when devices need to communicate with the internet.'
+            },
+            {
+                type: 'difficult',
+                question: 'A company has a network `192.168.20.0/24`. They need to create three subnets for different departments: one requiring 100 hosts, another 50 hosts, and a third 20 hosts. Using VLSM, design a suitable subnetting scheme (provide the subnet mask for each new subnet and their respective network addresses).',
+                options: [
+                    'a) All subnets use `/24` mask.',
+                    'b) Subnet 1 (100 hosts): `192.168.20.0/25` (Mask `255.255.255.128`), Subnet 2 (50 hosts): `192.168.20.128/26` (Mask `255.255.255.192`), Subnet 3 (20 hosts): `192.168.20.192/27` (Mask `255.255.255.224`).',
+                    'c) Subnet 1: `192.168.20.0/26`, Subnet 2: `192.168.20.64/27`, Subnet 3: `192.168.20.128/28`.',
+                    'd) This cannot be achieved with VLSM.'
+                ],
+                correctAnswerIndex: 1, // 'b) Subnet 1 (100 hosts): `192.168.20.0/25`...'
+                explanation: 'VLSM allows for efficient allocation. For 100 hosts, a /25 (128 addresses) is needed. For 50 hosts, a /26 (64 addresses) is needed. For 20 hosts, a /27 (32 addresses) is needed. The addresses are assigned sequentially from the original /24 block: 192.168.20.0/25, then 192.168.20.128/26, and finally 192.168.20.192/27.'
+            },
+            {
+                type: 'difficult',
+                question: 'Given an IP address `172.16.10.25` and a subnet mask `255.255.255.192`, perform the ANDing process in binary to determine the Network ID.',
+                options: [
+                    'a) `172.16.10.0`',
+                    'b) `172.16.10.16`',
+                    'c) `172.16.10.32`',
+                    'd) `172.16.10.64`'
+                ],
+                correctAnswerIndex: 1, // 'b) `172.16.10.16`'
+                explanation: 'The last octet of the IP is 25 (00011001 in binary) and the last octet of the mask is 192 (11000000 in binary). Performing a bitwise AND (00011001 AND 11000000) results in 00010000, which is 16 in decimal. Thus, the Network ID is 172.16.10.16.'
+            },
+            {
+                type: 'difficult',
+                question: 'Describe a practical scenario where the implementation of VLSM would be highly advantageous over using traditional, fixed-length subnetting.',
+                options: [
+                    'a) When all subnets within an organization have exactly the same number of required hosts.',
+                    'b) In a large organization with many departments, each requiring a different number of hosts, VLSM allows for efficient use of IP addresses by assigning subnet masks of varying lengths.',
+                    'c) When there is no internet connectivity required for the network.',
+                    'd) For very small home networks with only a few devices.'
+                ],
+                correctAnswerIndex: 1, // 'b) In a large organization...'
+                explanation: 'VLSM is most advantageous in scenarios where different subnets have varying host requirements. Traditional fixed-length subnetting would lead to significant IP address waste if all subnets were sized for the largest requirement. VLSM allows for precise allocation, saving addresses.'
+            },
+            {
+                type: 'difficult',
+                question: 'What are the primary responsibilities of the Data Link Layer (Layer 2) and the Network Layer (Layer 3) of the OSI model?',
+                options: [
+                    'a) Data Link: Routing; Network: Physical addressing.',
+                    'b) Data Link: Error detection and correction within a segment, MAC addressing, frame transmission; Network: Logical addressing (IP), routing packets between networks.',
+                    'c) Data Link: Encryption; Network: Session management.',
+                    'd) Data Link: Application interface; Network: Port numbers.'
+                ],
+                correctAnswerIndex: 1, // 'b) Data Link: Error detection...'
+                explanation: 'The Data Link Layer (Layer 2) is responsible for node-to-node data transfer and error correction from the physical layer. It handles MAC addressing and framing. The Network Layer (Layer 3) is responsible for logical addressing (IP addresses) and routing packets across different networks.'
+            },
+            {
+                type: 'difficult',
+                question: 'Explain the key difference between straight-through and crossover Ethernet cables, and provide an example of a common use case for each.',
+                options: [
+                    'a) Straight-through connects similar devices (e.g., PC to PC); Crossover connects dissimilar devices (e.g., PC to Switch).',
+                    'b) Straight-through connects dissimilar devices (e.g., PC to Switch); Crossover connects similar devices (e.g., PC to PC, Router to Router).',
+                    'c) Straight-through is for fiber optic, Crossover is for copper.',
+                    'd) They are functionally identical, just different wiring standards.'
+                ],
+                correctAnswerIndex: 1, // 'b) Straight-through connects dissimilar devices...'
+                explanation: 'Straight-through cables are used to connect dissimilar devices (e.g., PC to a switch, router to a switch). Crossover cables are used to connect similar devices directly (e.g., PC to PC, switch to switch, router to router) by crossing the transmit and receive pairs.'
+            },
+            {
+                type: 'difficult',
+                question: 'A company is assigned the IP block `10.0.0.0/12`. How many total IP addresses are available within this very large network block?',
+                options: ['a) 65,536', 'b) 1,048,576', 'c) 4,194,304', 'd) 16,777,216'],
+                correctAnswerIndex: 1, // 'b) 1,048,576'
+                explanation: 'A /12 CIDR mask means 12 bits are for the network portion. This leaves 32 - 12 = 20 bits for the host portion. The total number of IP addresses in this block is $2^{20} = 1,048,576$.'
+            },
+            {
+                type: 'difficult',
+                question: 'What is the fundamental significance of a "default gateway" configuration on a host within a network?',
+                options: [
+                    'a) It specifies the IP address of the closest DNS server.',
+                    'b) It provides the IP address of the device (usually a router) that traffic will be sent to when its destination is outside the local network.',
+                    'c) It defines the subnet mask for the host\'s local network.',
+                    'd) It allows the host to join a specific workgroup or domain.'
+                ],
+                correctAnswerIndex: 1, // 'b) It provides the IP address...'
+                explanation: 'The default gateway is the router on the local network that forwards packets to other networks. Without a default gateway, a host can only communicate with devices on its own local subnet.'
+            },
+            {
+                type: 'difficult',
+                question: 'A network technician observes a high number of "collision errors" on an Ethernet segment. What are two common causes for this issue, and what is the typical solution?',
+                options: [
+                    'a) Causes: Too many switches connected; Solution: Add more routers.',
+                    'b) Causes: Use of a hub instead of a switch, or duplex mismatch (one device on full-duplex, other on half-duplex); Solution: Replace hub with switch, or ensure consistent duplex settings.',
+                    'c) Causes: Incorrect IP addresses; Solution: Reconfigure DHCP server.',
+                    'd) Causes: Loose cables; Solution: Use fiber optic cables.'
+                ],
+                correctAnswerIndex: 1, // 'b) Causes: Use of a hub...'
+                explanation: 'Collision errors are common in half-duplex environments or with hubs. Using a hub instead of a switch creates a larger collision domain. Duplex mismatch, where one device is set to full-duplex and the other to half-duplex, also causes collisions. The solution is to use switches and ensure all devices are configured for full-duplex where possible.'
+            },
+            {
+                type: 'difficult',
+                question: 'Briefly describe the core concept of "Internetworking" and identify at least two fundamental protocols or technologies that make it possible.',
+                options: [
+                    'a) Internetworking refers to the physical cabling between networks; Technologies: Ethernet, Wi-Fi.',
+                    'b) Internetworking is the concept of connecting disparate computer networks so they can communicate and function as a single, larger logical network. Key technologies include TCP/IP (specifically IP for addressing and routing) and DNS for name resolution.',
+                    'c) Internetworking is solely about securing network connections; Technologies: Firewalls, VPNs.',
+                    'd) Internetworking is the process of building local area networks; Technologies: Switches, access points.'
+                ],
+                correctAnswerIndex: 1, // 'b) Internetworking is the concept...'
+                explanation: 'Internetworking is the process of connecting multiple, independent computer networks to create a single, larger logical network that can seamlessly exchange data. Key protocols and technologies enabling this include the Internet Protocol (IP) for addressing and routing, and the Domain Name System (DNS) for name resolution across these interconnected networks.'
+            }
+        ];
+
+        let shuffledQuizQuestions = []; // To store randomized questions
+        let questionStates = []; // To store { answered: boolean, flagged: boolean } for each shuffled question
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const totalQuestions = originalQuizQuestions.length; // Now 60 questions
+
+        // Get references to page elements
+        const introPage = document.getElementById('intro-page');
+        const quizGameArea = document.getElementById('quiz-game-area');
+        const scoreCardPage = document.getElementById('score-card-page');
+
+        const startQuizBtn = document.getElementById('start-quiz-btn');
+        const questionNavigation = document.getElementById('question-navigation'); // New navigation container
+        const quizQuestionsContainer = document.getElementById('quiz-questions-container');
+        const nextQuestionBtn = document.getElementById('next-question-btn');
+        const flagBtn = document.getElementById('flag-btn');
+        const reviewFlaggedBtn = document.getElementById('review-flagged-btn');
+        const flaggedCountSpan = document.getElementById('flagged-count');
+
+        const finalScoreSpan = document.getElementById('final-score');
+        const finalTotalQuestionsSpan = document.getElementById('final-total-questions');
+        const currentQNumSpan = document.getElementById('current-q-num');
+        const totalQCountSpan = document.getElementById('total-q-count');
+        const restartQuizBtn = document.getElementById('restart-quiz-btn');
+
+        // Fisher-Yates (Knuth) Shuffle algorithm
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]]; // Swap elements
+            }
+            return array;
+        }
+
+        // Initialize quiz state (show intro page)
+        function initQuiz() {
+            introPage.classList.remove('hidden');
+            quizGameArea.classList.add('hidden');
+            scoreCardPage.classList.add('hidden');
+            nextQuestionBtn.classList.add('hidden');
+            reviewFlaggedBtn.classList.add('hidden');
+
+            currentQuestionIndex = 0;
+            score = 0;
+            questionStates = []; // Reset question states
+            updateFlaggedCount();
+            totalQCountSpan.textContent = totalQuestions;
+        }
+
+        // Start the quiz from the intro page
+        function startQuiz() {
+            introPage.classList.add('hidden');
+            quizGameArea.classList.remove('hidden');
+            scoreCardPage.classList.add('hidden');
+
+            shuffledQuizQuestions = shuffleArray([...originalQuizQuestions]); // Shuffle a copy
+            // Initialize questionStates array parallel to shuffledQuizQuestions
+            questionStates = Array(totalQuestions).fill().map(() => ({ answered: false, flagged: false }));
+
+            currentQuestionIndex = 0;
+            score = 0;
+            updateFlaggedCount(); // Reset flagged count display
+            renderQuestion();
+        }
+
+        // Function to render the current question
+        function renderQuestion() {
+            if (currentQuestionIndex < totalQuestions) {
+                const q = shuffledQuizQuestions[currentQuestionIndex];
+                currentQNumSpan.textContent = currentQuestionIndex + 1; // Update progress indicator
+
+                let optionsHtml = '';
+                q.options.forEach((option, oIndex) => {
+                    optionsHtml += `
+                        <button class="answer-option-btn w-[calc(50%-0.5rem)] md:w-[calc(50%-0.75rem)] mr-2 mb-2" data-question-index="${currentQuestionIndex}" data-option-index="${oIndex}">
+                            ${option}
+                        </button>
+                    `;
+                });
+
+                const questionCardHtml = `
+                    <div class="question-card bg-${q.type === 'easy' ? 'blue' : q.type === 'advanced' ? 'green' : 'red'}-50 p-6 rounded-lg shadow-md mb-6 border border-${q.type === 'easy' ? 'blue' : q.type === 'advanced' ? 'green' : 'red'}-200">
+                        <p class="text-lg font-semibold text-gray-800 mb-3">${q.question}</p>
+                        <div class="question-options flex flex-wrap justify-between" data-question-index="${currentQuestionIndex}">
+                            ${optionsHtml}
+                        </div>
+                        <div class="explanation mt-4 p-3 bg-${q.type === 'easy' ? 'blue' : q.type === 'advanced' ? 'green' : 'red'}-100 border border-${q.type === 'easy' ? 'blue' : q.type === 'advanced' ? 'green' : 'red'}-300 rounded-md hidden">
+                            <p class="font-medium text-${q.type === 'easy' ? 'blue' : q.type === 'advanced' ? 'green' : 'red'}-800">Explanation: ${q.explanation}</p>
+                        </div>
+                    </div>
+                `;
+                quizQuestionsContainer.innerHTML = questionCardHtml;
+
+                // Attach event listeners to the new buttons
+                const currentQuestionButtons = document.querySelectorAll('.answer-option-btn');
+                const explanationDiv = quizQuestionsContainer.querySelector('.explanation');
+
+                // Check if the current question has been answered
+                if (questionStates[currentQuestionIndex].answered) {
+                    const answeredQuestionData = shuffledQuizQuestions[currentQuestionIndex];
+                    // Highlight correct answer
+                    currentQuestionButtons[answeredQuestionData.correctAnswerIndex].classList.add('correct');
+                    // Show explanation
+                    explanationDiv.classList.remove('hidden');
+                    // Disable all options
+                    currentQuestionButtons.forEach(btn => btn.classList.add('disabled'));
+                    // Show next button
+                    nextQuestionBtn.classList.remove('hidden');
+                    // Hide flag button for answered questions
+                    flagBtn.style.display = 'none';
+                } else {
+                    // For unanswered questions
+                    currentQuestionButtons.forEach(button => {
+                        button.addEventListener('click', handleAnswerClick);
+                    });
+                    explanationDiv.classList.add('hidden'); // Hide explanation
+                    nextQuestionBtn.classList.add('hidden'); // Hide next button
+                    flagBtn.style.display = 'block'; // Show flag button
+                }
+
+                // Update flag button state for the current question
+                if (questionStates[currentQuestionIndex].flagged) {
+                    flagBtn.classList.add('flagged');
+                    flagBtn.textContent = 'Unflag Question';
+                } else {
+                    flagBtn.classList.remove('flagged');
+                    flagBtn.textContent = 'Flag Question';
+                }
+
+                renderQuestionNavigation(); // Update the navigation bar
+            } else {
+                // End of quiz, show score card
+                showScoreCard();
+            }
+        }
+
+        // Function to render the question navigation bar
+        function renderQuestionNavigation() {
+            questionNavigation.innerHTML = ''; // Clear existing buttons
+            for (let i = 0; i < totalQuestions; i++) {
+                const navButton = document.createElement('button');
+                navButton.classList.add('question-nav-button');
+                navButton.textContent = i + 1;
+                navButton.dataset.navIndex = i; // Store the shuffled index
+
+                // Apply state-based classes
+                if (i === currentQuestionIndex) {
+                    navButton.classList.add('current-q-nav');
+                }
+                if (questionStates[i].answered) {
+                    navButton.classList.add('answered-q-nav');
+                }
+                if (questionStates[i].flagged) {
+                    navButton.classList.add('flagged-q-nav');
+                }
+
+                navButton.addEventListener('click', jumpToQuestion);
+                questionNavigation.appendChild(navButton);
+            }
+            updateFlaggedCount(); // Ensure flagged count is updated
+        }
+
+        // Handle answer click logic
+        function handleAnswerClick(event) {
+            const clickedButton = event.target;
+            const qIndex = parseInt(clickedButton.dataset.questionIndex); // This is currentQuestionIndex
+            const oIndex = parseInt(clickedButton.dataset.optionIndex);
+            const questionData = shuffledQuizQuestions[qIndex];
+
+            const questionOptionsContainer = clickedButton.closest('.question-options');
+            const allButtonsForQuestion = questionOptionsContainer.querySelectorAll('.answer-option-btn');
+            const explanationDiv = clickedButton.closest('.question-card').querySelector('.explanation');
+
+            // Check if the answer is correct
+            if (oIndex === questionData.correctAnswerIndex) {
+                clickedButton.classList.add('correct');
+                score++; // Increment score
+            } else {
+                clickedButton.classList.add('incorrect');
+                // Also highlight the correct answer if an incorrect one was chosen
+                allButtonsForQuestion[questionData.correctAnswerIndex].classList.add('correct');
+            }
+
+            // Mark question as answered
+            questionStates[qIndex].answered = true;
+
+            // Show the explanation
+            explanationDiv.classList.remove('hidden');
+
+            // Disable all buttons for this question after an answer is selected
+            allButtonsForQuestion.forEach(btn => {
+                btn.classList.add('disabled');
+                btn.removeEventListener('click', handleAnswerClick); // Remove listener to prevent re-clicking
+            });
+
+            // If the answered question was flagged, unflag it (as it's now answered)
+            if (questionStates[qIndex].flagged) {
+                questionStates[qIndex].flagged = false;
+                // Update flag button appearance
+                flagBtn.classList.remove('flagged');
+                flagBtn.textContent = 'Flag Question';
+            }
+
+            // Show the "Next Question" button
+            nextQuestionBtn.classList.remove('hidden');
+            flagBtn.style.display = 'none'; // Hide flag button after answer
+
+            renderQuestionNavigation(); // Update the navigation bar to reflect answered state
+        }
+
+        // Handle "Next Question" button click
+        function handleNextQuestionClick() {
+            currentQuestionIndex++;
+            renderQuestion();
+        }
+
+        // Handle "Flag Question" button click
+        function handleFlagClick() {
+            const isFlagged = questionStates[currentQuestionIndex].flagged;
+            questionStates[currentQuestionIndex].flagged = !isFlagged;
+
+            if (questionStates[currentQuestionIndex].flagged) {
+                flagBtn.classList.add('flagged');
+                flagBtn.textContent = 'Flagged'; // Changed text to 'Flagged' when flagged
+            } else {
+                flagBtn.classList.remove('flagged');
+                flagBtn.textContent = 'Flag Question';
+            }
+            renderQuestionNavigation(); // Update navigation bar to reflect flagged state
+        }
+
+        // Handle "Review Flagged Question" button click
+        function handleReviewFlaggedClick() {
+            const flaggedIndices = questionStates.map((state, index) => state.flagged ? index : -1).filter(index => index !== -1);
+
+            if (flaggedIndices.length > 0) {
+                const randomIndex = Math.floor(Math.random() * flaggedIndices.length);
+                currentQuestionIndex = flaggedIndices[randomIndex];
+                renderQuestion();
+            } else {
+                console.log("No questions flagged for review.");
+            }
+        }
+
+        // Update the displayed count of flagged questions and button visibility
+        function updateFlaggedCount() {
+            const count = questionStates.filter(state => state.flagged).length;
+            flaggedCountSpan.textContent = count;
+            if (count > 0) {
+                reviewFlaggedBtn.classList.remove('hidden');
+            } else {
+                reviewFlaggedBtn.classList.add('hidden');
+            }
+        }
+
+        // Jump to a specific question
+        function jumpToQuestion(event) {
+            const newIndex = parseInt(event.target.dataset.navIndex);
+            currentQuestionIndex = newIndex;
+            renderQuestion();
+        }
+
+        // Show final score card
+        function showScoreCard() {
+            quizGameArea.classList.add('hidden'); // Hide quiz area
+            nextQuestionBtn.classList.add('hidden'); // Hide next button
+            flagBtn.style.display = 'none'; // Hide flag button on score card
+            reviewFlaggedBtn.classList.add('hidden'); // Hide review button on score card
+            scoreCardPage.classList.remove('hidden'); // Show score card
+            finalScoreSpan.textContent = score;
+            finalTotalQuestionsSpan.textContent = totalQuestions;
+        }
+
+        // Attach event listeners
+        startQuizBtn.addEventListener('click', startQuiz);
+        nextQuestionBtn.addEventListener('click', handleNextQuestionClick);
+        flagBtn.addEventListener('click', handleFlagClick);
+        reviewFlaggedBtn.addEventListener('click', handleReviewFlaggedClick);
+        restartQuizBtn.addEventListener('click', initQuiz);
+
+        // Initial setup when the page loads
+        initQuiz();
+    </script>
+</body>
+</html>
+
